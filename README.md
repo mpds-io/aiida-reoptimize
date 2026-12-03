@@ -85,6 +85,54 @@ symmetry or k-point reduction settings. At an exactly symmetric stationary point
 a local optimizer may still find zero gradient; use a small starting distortion
 or a population search to explore symmetry-breaking directions.
 
+#### Using unrestricted mode with CRYSTAL
+
+Pass the mode to any `*CrystalOptimizer` as a top-level input. For example,
+this GA workflow searches all six cell parameters within ±5% of the supplied
+structure, including the angles:
+
+```python
+from aiida.engine import submit
+from aiida.orm import Dict, Int, Str
+from aiida_reoptimize.workflows import PyMOOCrystalOptimizer
+
+node = submit(
+    PyMOOCrystalOptimizer,
+    structure=my_structure,  # Your StructureData with a 3D periodic cell
+    cell_mode=Str("unrestricted"),
+    algorithm_name=Str("GA"),
+    itmax=Int(50),
+    parameters=Dict({
+        "bounds": 0.05,
+        "algorithm_settings": {"pop_size": 20},
+        "calculator_parameters": {
+            "codes": {"code": "your-crystal-code@computer"},
+            "basis_family": "YOUR_BASIS_FAMILY",
+            "parameters": calculation_settings,
+            "options": {
+                "resources": {"num_machines": 1, "num_mpiprocs_per_machine": 8},
+            },
+        },
+    }),
+)
+```
+
+Replace the code label, basis-family name, and resources with your setup.
+`calculation_settings` is your CRYSTAL single-point input dictionary, including
+SCF settings; see the [CRYSTAL example](examples/workflows/adam_crystal_test.py).
+Omit `initial_parameters` to infer six values from `my_structure`. For Adam,
+BFGS, or CDG, use the corresponding `*CrystalOptimizer` with the same `cell_mode`
+and calculator inputs, omitting the PyMOO-specific `algorithm_name`, `bounds`,
+and `pop_size` settings. For direct `CrystalLatticeProblem` evaluation, pass the
+same mode and six-value vectors in `targets`.
+
+The installed `aiida-crystal-dft` adapter uses spglib to standardize geometry
+and detect symmetry when writing `fort.34`. The mode above frees the outer cell
+search; small distortions can still be idealized by that adapter. A calculation
+with no symmetry processing throughout requires adapter support to preserve the
+supplied geometry and write only the identity symmetry operation. Atomic
+relaxation also requires separate CRYSTAL geometry-optimization settings.
+
 ### How To Add A Custom Static Workflow
 
 Minimal pattern for adding your own static evaluator and optimizer while keeping compatibility with `submit` and AiiDA entry points.
