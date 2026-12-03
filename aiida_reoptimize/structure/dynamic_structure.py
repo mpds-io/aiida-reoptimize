@@ -8,6 +8,7 @@ from aiida.engine import WorkChain
 from aiida.orm import Dict
 from ase.data import chemical_symbols
 
+from aiida_reoptimize.structure.cell_parameters import get_cell_parameterization
 from aiida_reoptimize.structure.magmoms_utils import (
     MagneticMomentPreservationError,
     ase_to_structure_preserving_cell_and_magmoms,
@@ -160,18 +161,22 @@ class DynamicStructure:
     """Generate new structures from a given ASE Atoms object by changing cell parameters.
 
     Given a reference structure, calling this object with a parameter vector ``x``
-    creates a new structure whose unit cell is constructed from ``x`` using the
-    Bravais lattice class. Atomic positions are scaled to fit the new cell.
+    creates a new structure whose unit cell is constructed from ``x``. By default
+    the starting Bravais lattice determines the free parameters. With
+    ``cell_mode="unrestricted"``, all six parameters ``a, b, c, alpha, beta,
+    gamma`` are independent (angstroms and degrees), regardless of the initial
+    symmetry. Atomic fractional coordinates remain fixed in both modes.
     """
 
-    def __init__(self, structure):
+    def __init__(self, structure, cell_mode: str = "bravais"):
         self.__structure = structure
-        self.__structure_lattice = structure.cell.get_bravais_lattice()
+        self.cell_mode = cell_mode
+        self.__structure_lattice = get_cell_parameterization(structure.cell, cell_mode)
         self.__parameter_names = tuple(self.__structure_lattice.parameters)
 
     @property
     def parameter_names(self) -> tuple[str, ...]:
-        """Return the ASE Bravais lattice parameter names expected by ``__call__``."""
+        """Return cell parameter names in the order expected by ``__call__``."""
 
         return self.__parameter_names
 
@@ -216,6 +221,7 @@ class DynamicStructure:
 
         details: dict[str, Any] = {
             "stage": stage or "dynamic_structure",
+            "cell_mode": self.cell_mode,
             "target_index": target_index,
             "lattice_name": self._lattice_name(),
             "lattice_class": _object_name(self.__structure_lattice),
@@ -281,7 +287,7 @@ class DynamicStructure:
         """Create a new ASE Atoms object with cell parameters given by ``x``.
 
         Args:
-            x: Parameter vector matching the free parameters of the Bravais lattice.
+            x: Parameter vector matching ``parameter_names``.
 
         Returns:
             A new ASE Atoms object with the updated cell and scaled positions.
@@ -317,12 +323,14 @@ class StructureCalculator:
         calculator_parameters: dict,
         structure_keyword: tuple = ("structure",),
         reporter: Callable[[str], None] | None = None,
+        cell_mode: str = "bravais",
     ):
         self.structure = structure
         self.calculator = calculator
         self.parameters = calculator_parameters
         self.structure_keyword = structure_keyword
-        self.dynamic_structure = DynamicStructure(structure)
+        self.cell_mode = cell_mode
+        self.dynamic_structure = DynamicStructure(structure, cell_mode=cell_mode)
         self.reporter = reporter
 
     def _report(self, message: str) -> None:

@@ -1,7 +1,10 @@
 from typing import Callable, Type
 
 from aiida.engine import WorkChain, run_get_node
-from aiida.orm import Bool, Dict, Float, Int, List, StructureData
+from aiida.orm import Bool, Dict, Float, Int, List, Str, StructureData
+
+from aiida_reoptimize.structure.cell_parameters import validate_cell_mode
+from aiida_reoptimize.structure.dynamic_structure import StructureCalculator
 
 
 class _OptimizerBase(WorkChain):
@@ -26,6 +29,13 @@ class _OptimizerBase(WorkChain):
 
         super().define(spec)
         spec.input("parameters", valid_type=Dict, help="Optimization parameters.")
+        spec.input(
+            "cell_mode",
+            valid_type=Str,
+            default=lambda: Str("bravais"),
+            validator=validate_cell_mode,
+            help="Cell parameterization: 'bravais' (initial lattice) or 'unrestricted' (six independent parameters).",
+        )
         spec.input(
             "itmax",
             valid_type=Int,
@@ -89,6 +99,15 @@ class _OptimizerBase(WorkChain):
     def initialize(self):
         self.ctx.history = []
 
+    def get_reference_structure(self):
+        """Return the static input or the reference bound by ``OptimizerBuilder``."""
+        if self.inputs.get("structure") is not None:
+            return self.inputs.structure
+        problem_builder = getattr(self.evaluator_workchain, "problem_builder", None)
+        if isinstance(problem_builder, StructureCalculator):
+            return problem_builder.structure
+        return None
+
     def record_history(self, iteration, value, result_node_pk=None):
         entry = {
             "iteration": iteration,
@@ -127,6 +146,11 @@ class _OptimizerBase(WorkChain):
             Dictionary of evaluator outputs including ``evaluation_results``, or
             ``None`` when the evaluator failed.
         """
+        if "cell_mode" in self.evaluator_workchain.spec().inputs:
+            kwargs["cell_mode"] = self.inputs.cell_mode
+        elif self.inputs.cell_mode.value != "bravais":
+            self.report("Evaluator does not support cell_mode; cannot request unrestricted cell optimization.")
+            return None
         if self.inputs.get("structure"):
             outputs, node = run_get_node(
                 self.evaluator_workchain,

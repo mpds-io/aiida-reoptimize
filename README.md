@@ -47,6 +47,91 @@ Static lattice evaluators share the same core inputs:
 - `targets`: list of lattice perturbations to evaluate
 - `calculator_parameters`: inputs forwarded to the underlying calculator workchain
 - `structure_keyword`: optional path to the structure input in the target builder, defaults to `['structure']`
+- `cell_mode`: `'bravais'` (default) or `'unrestricted'` for six independent cell parameters
+
+### Symmetry-unrestricted cell optimization
+
+Pass `cell_mode=Str("unrestricted")` to a static optimizer or evaluator to vary
+`[a, b, c, alpha, beta, gamma]` independently, in angstroms and degrees. Use this
+mode when you want a high-symmetry starting cell to explore lower-symmetry shapes.
+The default `"bravais"` mode varies only the starting lattice's free parameters,
+so a cubic cell has one variable and cannot develop unequal lengths or shear.
+
+For dynamic workflows, pass `cell_mode="unrestricted"` to
+`OptimizerBuilder.from_ase()` or `from_MPDS()`; use the same keyword with
+`DynamicStructure` or `StructureCalculator` for direct generation. Import `Str`
+from `aiida.orm` for WorkChain inputs. Existing calls keep Bravais mode.
+
+The optimizer infers six initial values from the reference structure. Explicit
+`parameters["initial_parameters"]`, evaluator `targets`, and returned
+`optimized_parameters` use the order above. PyMOO requires six bound pairs in
+that order, for example `[[3.7, 4.1]] * 3 + [[80, 100]] * 3` for lengths near
+3.9 Å. A scalar `"bounds": 0.1` applies ±10% to lengths **and angles**. For
+gradient optimizers, tune finite-difference and step sizes for the mixed units;
+these algorithms do not enforce PyMOO box bounds.
+
+Supply a finite, non-singular 3D reference cell. Candidate generation preserves
+its orientation, handedness, atom order, and atomic fractional coordinates,
+without symmetry detection or cell standardization. Invalid lengths, angles,
+or singular cells cause an error; an invalid candidate stops a static evaluator
+batch before calculator submission, so choose bounds that produce valid cells.
+
+This setting frees the **cell**. For independent atomic relaxation, use a
+relaxation calculator and configure its symmetry constraints too. With a
+`*FleurRelaxOptimizer`, merge `"wf_parameters": {"break_symmetry": True}` into
+your existing `calculator_parameters` when your aiida-fleur version supports it.
+Check the generated backend input: `cell_mode` does not change calculator
+symmetry or k-point reduction settings. At an exactly symmetric stationary point,
+a local optimizer may still find zero gradient; use a small starting distortion
+or a population search to explore symmetry-breaking directions.
+
+#### Using unrestricted mode with CRYSTAL
+
+Pass the mode to any `*CrystalOptimizer` as a top-level input. For example,
+this GA workflow searches all six cell parameters within ±5% of the supplied
+structure, including the angles:
+
+```python
+from aiida.engine import submit
+from aiida.orm import Dict, Int, Str
+from aiida_reoptimize.workflows import PyMOOCrystalOptimizer
+
+node = submit(
+    PyMOOCrystalOptimizer,
+    structure=my_structure,  # Your StructureData with a 3D periodic cell
+    cell_mode=Str("unrestricted"),
+    algorithm_name=Str("GA"),
+    itmax=Int(50),
+    parameters=Dict({
+        "bounds": 0.05,
+        "algorithm_settings": {"pop_size": 20},
+        "calculator_parameters": {
+            "codes": {"code": "your-crystal-code@computer"},
+            "basis_family": "YOUR_BASIS_FAMILY",
+            "parameters": calculation_settings,
+            "options": {
+                "resources": {"num_machines": 1, "num_mpiprocs_per_machine": 8},
+            },
+        },
+    }),
+)
+```
+
+Replace the code label, basis-family name, and resources with your setup.
+`calculation_settings` is your CRYSTAL single-point input dictionary, including
+SCF settings; see the [CRYSTAL example](examples/workflows/adam_crystal_test.py).
+Omit `initial_parameters` to infer six values from `my_structure`. For Adam,
+BFGS, or CDG, use the corresponding `*CrystalOptimizer` with the same `cell_mode`
+and calculator inputs, omitting the PyMOO-specific `algorithm_name`, `bounds`,
+and `pop_size` settings. For direct `CrystalLatticeProblem` evaluation, pass the
+same mode and six-value vectors in `targets`.
+
+The installed `aiida-crystal-dft` adapter uses spglib to standardize geometry
+and detect symmetry when writing `fort.34`. The mode above frees the outer cell
+search; small distortions can still be idealized by that adapter. A calculation
+with no symmetry processing throughout requires adapter support to preserve the
+supplied geometry and write only the identity symmetry operation. Atomic
+relaxation also requires separate CRYSTAL geometry-optimization settings.
 
 ### How To Add A Custom Static Workflow
 

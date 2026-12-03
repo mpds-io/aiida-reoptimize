@@ -46,7 +46,8 @@ class _GDBase(_OptimizerBase):
         try:
             normalized = prepare_optimization_parameters(
                 parameters_dict,
-                structure=self.inputs.get("structure"),
+                structure=self.get_reference_structure(),
+                cell_mode=self.inputs.cell_mode.value,
                 require_bounds=False,
                 require_initial_parameters=True,
                 reporter=self.report,
