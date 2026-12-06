@@ -347,9 +347,15 @@ class StaticEvalLatticeProblem(_StaticEvalStructureBase):
     """
 
     def generate_structures(self):
-        """Generate new structures using ``StructureCalculator`` and store builders in context."""
+        """Generate structures per target and store PLAIN target vectors in context.
 
-        self.ctx.builders = []
+        Live ``ProcessBuilder`` objects must never be persisted in ``ctx``: the
+        dynamically created builder class (module ``abc``) breaks checkpoint
+        deserialization in the daemon after any restart, wedging the workers
+        (2026-11-25 / 2026-12-06 fleet freeze class).
+        """
+
+        self.ctx.builder_targets = []
         targets = self._targets()
         calculator_parameters = self.prepare_calculator_parameters()
 
@@ -381,13 +387,25 @@ class StaticEvalLatticeProblem(_StaticEvalStructureBase):
             except StructureGenerationError as exc:
                 self.report(f"Could not generate structure for target {index} before calculator submission: {exc}")
                 return self.exit_codes.ERROR_STRUCTURE_GENERATION_FAILED
-            self.ctx.builders.append(builder)
+            self.ctx.builder_targets.append((x, index))
 
     def evaluate(self):
-        """Submit the calculator workchain for each generated structure builder."""
+        """Submit the calculator workchain for each validated target.
+
+        Builders are rebuilt here from the plain target vectors stored in
+        ``ctx.builder_targets`` — never persisted in ctx (see generate_structures).
+        """
         target_values = {}
+        structure_calculator = StructureCalculator(
+            structure=self.inputs.structure.get_ase(),
+            calculator=self.calculator_workchain,
+            calculator_parameters=self.prepare_calculator_parameters(),
+            structure_keyword=tuple(self.inputs.structure_keyword.get_list()),
+            reporter=self.report,
+        )
         # ! XXX The evaluate method submits all workchains simultaneously, may it lead to resource contention?
-        for idx, builder in enumerate(self.ctx.builders):
+        for x, index in self.ctx.builder_targets:
+            builder = structure_calculator.get_builder(x, target_index=index)
             future = self.submit(builder)
-            target_values[f"eval_{idx}"] = future
+            target_values[f"eval_{index}"] = future
         return ToContext(**target_values)
