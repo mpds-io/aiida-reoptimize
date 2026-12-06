@@ -46,8 +46,7 @@ class _EvalBaseWorkChain(WorkChain):
     def define(cls, spec):
         """Specify inputs, outputs, and the workchain outline."""
         super().define(spec)
-        # It only works if targets is a list of lists.
-        # In other cases it crashes.
+        # FIXME it only works if targets is a list of lists, in other cases it crashes.
         spec.input(
             "targets",
             valid_type=List,
@@ -121,7 +120,8 @@ class EvalWorkChainProblem(_EvalBaseWorkChain):
         """
 
         target_values = {}
-        # This madness appears to be needed to get the correct type
+
+        # This wrapping appears to be needed to get the correct type
         # for some reason if you pass List[Int] in aiida input it
         # will be transformed into List[int] and, since your workchain
         # x to be Int and not python int, it will crash
@@ -351,8 +351,7 @@ class StaticEvalLatticeProblem(_StaticEvalStructureBase):
 
         Live ``ProcessBuilder`` objects must never be persisted in ``ctx``: the
         dynamically created builder class (module ``abc``) breaks checkpoint
-        deserialization in the daemon after any restart, wedging the workers
-        (2026-11-25 / 2026-12-06 fleet freeze class).
+        deserialization in the daemon after any restart, wedging the workers.
         """
 
         self.ctx.builder_targets = []
@@ -403,7 +402,7 @@ class StaticEvalLatticeProblem(_StaticEvalStructureBase):
             structure_keyword=tuple(self.inputs.structure_keyword.get_list()),
             reporter=self.report,
         )
-        # ! XXX The evaluate method submits all workchains simultaneously, may it lead to resource contention?
+        # TODO evaluate method submits all workchains simultaneously, may it lead to resource contention?
         for x, index in self.ctx.builder_targets:
             builder = structure_calculator.get_builder(x, target_index=index)
             future = self.submit(builder)
