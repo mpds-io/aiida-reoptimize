@@ -9,7 +9,7 @@ structures before dispatching the calculator workchains.
 from typing import Any, Protocol, Type
 
 from aiida.engine import ToContext, WorkChain
-from aiida.orm import Dict, List, Str, StructureData, load_code, load_node
+from aiida.orm import Dict, List, Str, StructureData, load_code, load_node, to_aiida_type
 from aiida.plugins import DataFactory
 
 from aiida_reoptimize.structure.cell_parameters import validate_cell_mode
@@ -154,6 +154,7 @@ class EvalWorkChainStructureProblem(_EvalBaseWorkChain):
         spec.input(
             "cell_mode",
             valid_type=Str,
+            serializer=to_aiida_type,
             default=lambda: Str(getattr(cls.problem_builder, "cell_mode", "bravais")),
             validator=validate_cell_mode,
             help="Cell parameterization for structure generation.",
@@ -212,6 +213,7 @@ class _StaticEvalStructureBase(WorkChain):
         spec.input(
             "cell_mode",
             valid_type=Str,
+            serializer=to_aiida_type,
             default=lambda: Str("bravais"),
             validator=validate_cell_mode,
             help="Cell parameterization: 'bravais' or 'unrestricted' (a, b, c, alpha, beta, gamma).",

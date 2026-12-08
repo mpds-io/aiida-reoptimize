@@ -1,7 +1,7 @@
 from typing import Callable, Type
 
 from aiida.engine import WorkChain, run_get_node
-from aiida.orm import Bool, Dict, Float, Int, List, Str, StructureData
+from aiida.orm import Bool, Dict, Float, Int, List, Str, StructureData, to_aiida_type
 
 from aiida_reoptimize.structure.cell_parameters import validate_cell_mode
 from aiida_reoptimize.structure.dynamic_structure import StructureCalculator
@@ -32,6 +32,7 @@ class _OptimizerBase(WorkChain):
         spec.input(
             "cell_mode",
             valid_type=Str,
+            serializer=to_aiida_type,
             default=lambda: Str("bravais"),
             validator=validate_cell_mode,
             help="Cell parameterization: 'bravais' (initial lattice) or 'unrestricted' (six independent parameters).",
