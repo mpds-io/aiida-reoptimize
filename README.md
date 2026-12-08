@@ -51,7 +51,7 @@ Static lattice evaluators share the same core inputs:
 
 ### Symmetry-unrestricted cell optimization
 
-Pass `cell_mode=Str("unrestricted")` to a static optimizer or evaluator to vary
+Pass `cell_mode="unrestricted"` to a static optimizer or evaluator to vary
 `[a, b, c, alpha, beta, gamma]` independently, in angstroms and degrees. Use this
 mode when you want a high-symmetry starting cell to explore lower-symmetry shapes.
 The default `"bravais"` mode varies only the starting lattice's free parameters,
@@ -59,8 +59,9 @@ so a cubic cell has one variable and cannot develop unequal lengths or shear.
 
 For dynamic workflows, pass `cell_mode="unrestricted"` to
 `OptimizerBuilder.from_ase()` or `from_MPDS()`; use the same keyword with
-`DynamicStructure` or `StructureCalculator` for direct generation. Import `Str`
-from `aiida.orm` for WorkChain inputs. Existing calls keep Bravais mode.
+`DynamicStructure` or `StructureCalculator` for direct generation. WorkChains
+convert `cell_mode` strings to AiiDA nodes automatically.
+Existing calls keep Bravais mode.
 
 The optimizer infers six initial values from the reference structure. Explicit
 `parameters["initial_parameters"]`, evaluator `targets`, and returned
@@ -99,7 +100,7 @@ from aiida_reoptimize.workflows import PyMOOCrystalOptimizer
 node = submit(
     PyMOOCrystalOptimizer,
     structure=my_structure,  # Your StructureData with a 3D periodic cell
-    cell_mode=Str("unrestricted"),
+    cell_mode="unrestricted",
     algorithm_name=Str("GA"),
     itmax=Int(50),
     parameters=Dict({
