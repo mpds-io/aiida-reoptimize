@@ -59,7 +59,7 @@ class TestCellModeWorkflows(unittest.TestCase):
                 process = self.process(
                     cls,
                     structure=self.structure,
-                    cell_mode=Str("unrestricted"),
+                    cell_mode="unrestricted",
                     parameters=Dict({"bounds": [[2.7, 3.3]] * 3 + [[80, 100]] * 3}),
                     itmax=Int(1),
                     **extra,
@@ -95,7 +95,7 @@ class TestCellModeWorkflows(unittest.TestCase):
         evaluator = self.process(
             LatticeEvaluator,
             structure=self.structure,
-            cell_mode=Str("unrestricted"),
+            cell_mode="unrestricted",
             targets=List([[3, 3, 3, 10, 10, 170]]),
             calculator_parameters=Dict({}),
         )
@@ -114,12 +114,12 @@ class TestCellModeWorkflows(unittest.TestCase):
                     bulk=self.reference,
                     cell_mode=factory_mode,
                 )
-                extra = {"cell_mode": Str(runtime_mode)} if runtime_mode else {}
+                extra = {"cell_mode": runtime_mode} if runtime_mode else {}
                 process = self.process(factory.get_optimizer(), parameters=Dict({}), **extra)
                 self.assertIsNone(process.initialize())
                 np.testing.assert_allclose(process.ctx.parameters, [3, 3, 3, 90, 90, 90])
                 evaluator = self.process(
-                    factory.evaluator_workchain, targets=List([self.values]), cell_mode=process.inputs.cell_mode
+                    factory.evaluator_workchain, targets=List([self.values]), cell_mode="unrestricted"
                 )
                 with patch.object(evaluator, "submit", return_value=SimpleNamespace()) as submit:
                     evaluator.evaluate()
@@ -140,6 +140,33 @@ class TestCellModeWorkflows(unittest.TestCase):
             factory.evaluator_workchain.problem_builder.dynamic_structure.initial_parameters(), [3, 3, 3, 90, 90, 90]
         )
 
+    def test_builders_accept_plain_strings_and_existing_nodes(self):
+        factory = OptimizerBuilder.from_ase(
+            optimizer_workchain=BFGSOptimizer,
+            calculator_workchain=StructureOnlyCalculator,
+            extractor=BasicExtractor(lambda outputs: outputs),
+            calculator_parameters={},
+            bulk=self.reference,
+        )
+        for cls in (StaticBFGS, LatticeEvaluator, factory.evaluator_workchain):
+            for mode in ("unrestricted", Str("unrestricted")):
+                with self.subTest(workchain=cls.__name__, input_type=type(mode).__name__):
+                    builder = cls.get_builder()
+                    builder.cell_mode = mode
+                    self.assertIsInstance(builder.cell_mode, Str)
+                    self.assertEqual(builder.cell_mode.value, "unrestricted")
+                    if isinstance(mode, Str):
+                        self.assertIs(builder.cell_mode, mode)
+            with (
+                self.subTest(workchain=cls.__name__, invalid_mode=True),
+                self.assertRaisesRegex(ValueError, "cell_mode must be one of"),
+            ):
+                cls.get_builder().cell_mode = "unrestriced"
+
     def test_unknown_mode_is_rejected_by_aiida_input_validation(self):
-        with self.assertRaisesRegex(ValueError, "cell_mode must be one of"):
-            self.process(StaticBFGS, structure=self.structure, parameters=Dict({}), cell_mode=Str("unrestriced"))
+        for mode in ("unrestriced", Str("unrestriced")):
+            with (
+                self.subTest(input_type=type(mode).__name__),
+                self.assertRaisesRegex(ValueError, "cell_mode must be one of"),
+            ):
+                self.process(StaticBFGS, structure=self.structure, parameters=Dict({}), cell_mode=mode)
