@@ -9,9 +9,10 @@ structures before dispatching the calculator workchains.
 from typing import Any, Protocol, Type
 
 from aiida.engine import ToContext, WorkChain
-from aiida.orm import Dict, List, StructureData, load_code, load_node
+from aiida.orm import Dict, List, Str, StructureData, load_code, load_node, to_aiida_type
 from aiida.plugins import DataFactory
 
+from aiida_reoptimize.structure.cell_parameters import validate_cell_mode
 from aiida_reoptimize.structure.dynamic_structure import (
     ParameterVectorMismatchError,
     StructureCalculator,
@@ -150,6 +151,14 @@ class EvalWorkChainStructureProblem(_EvalBaseWorkChain):
     def define(cls, spec):
         assert cls.problem_builder is not None, "problem must be set"  # noqa: E501
         super().define(spec)
+        spec.input(
+            "cell_mode",
+            valid_type=Str,
+            serializer=to_aiida_type,
+            default=lambda: Str(getattr(cls.problem_builder, "cell_mode", "bravais")),
+            validator=validate_cell_mode,
+            help="Cell parameterization for structure generation.",
+        )
 
     def evaluate(self):
         """For each target, obtain a builder from the factory and submit it.
@@ -160,8 +169,21 @@ class EvalWorkChainStructureProblem(_EvalBaseWorkChain):
         target_values = {}
         targets = self._targets()
         self.report(f"Evaluating given targets: {targets}")
+        problem_builder = self.problem_builder
+        if isinstance(problem_builder, StructureCalculator):
+            if problem_builder.cell_mode != self.inputs.cell_mode.value:
+                problem_builder = StructureCalculator(
+                    structure=problem_builder.structure,
+                    calculator=problem_builder.calculator,
+                    calculator_parameters=problem_builder.parameters,
+                    structure_keyword=problem_builder.structure_keyword,
+                    reporter=self.report,
+                    cell_mode=self.inputs.cell_mode.value,
+                )
+        elif self.inputs.cell_mode.value != "bravais":
+            raise ValueError("Unrestricted mode requires a StructureCalculator problem_builder.")
         for i, x in enumerate(targets):
-            builder = self.problem_builder.get_builder(x)
+            builder = problem_builder.get_builder(x)
             future = self.submit(builder)
             target_values[f"eval_{i}"] = future
         return ToContext(**target_values)
@@ -187,6 +209,14 @@ class _StaticEvalStructureBase(WorkChain):
             "structure",
             valid_type=StructureData,
             help="Structure to evaluate with the workchain",
+        )
+        spec.input(
+            "cell_mode",
+            valid_type=Str,
+            serializer=to_aiida_type,
+            default=lambda: Str("bravais"),
+            validator=validate_cell_mode,
+            help="Cell parameterization: 'bravais' or 'unrestricted' (a, b, c, alpha, beta, gamma).",
         )
 
         spec.input(
@@ -223,7 +253,7 @@ class _StaticEvalStructureBase(WorkChain):
         spec.exit_code(
             490,
             "ERROR_INVALID_PARAMETER_VECTOR",
-            message="Target parameter vector is incompatible with the structure Bravais lattice.",
+            message="Target parameter vector is incompatible with the selected cell parameterization.",
         )
         spec.exit_code(
             491,
@@ -353,13 +383,18 @@ class StaticEvalLatticeProblem(_StaticEvalStructureBase):
         targets = self._targets()
         calculator_parameters = self.prepare_calculator_parameters()
 
-        structure_calculator = StructureCalculator(
-            structure=self.inputs.structure.get_ase(),
-            calculator=self.calculator_workchain,
-            calculator_parameters=calculator_parameters,
-            structure_keyword=tuple(self.inputs.structure_keyword.get_list()),
-            reporter=self.report,
-        )
+        try:
+            structure_calculator = StructureCalculator(
+                structure=self.inputs.structure.get_ase(),
+                calculator=self.calculator_workchain,
+                calculator_parameters=calculator_parameters,
+                structure_keyword=tuple(self.inputs.structure_keyword.get_list()),
+                reporter=self.report,
+                cell_mode=self.inputs.cell_mode.value,
+            )
+        except ValueError as exc:
+            self.report(f"Could not initialize cell parameterization: {exc}")
+            return self.exit_codes.ERROR_STRUCTURE_GENERATION_FAILED
         self.report(
             structure_calculator.format_diagnostics(
                 stage="structure_generation_setup",

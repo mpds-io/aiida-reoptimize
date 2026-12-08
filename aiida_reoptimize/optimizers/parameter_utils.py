@@ -6,6 +6,8 @@ from typing import Any
 
 import numpy as np
 
+from aiida_reoptimize.structure.cell_parameters import get_cell_parameterization, validate_cell_mode
+
 
 class OptimizationParameterError(ValueError):
     """Raised when optimizer input parameters cannot be normalized."""
@@ -47,9 +49,12 @@ def _candidate_preview(values: Sequence[Any], parameter_names: tuple[str, ...]) 
     }
 
 
-def _structure_lattice_context(structure: Any) -> dict[str, Any]:
+def _structure_lattice_context(structure: Any, cell_mode: str = "bravais") -> dict[str, Any]:
     ase_structure = structure.get_ase() if hasattr(structure, "get_ase") else structure
-    lattice = ase_structure.cell.get_bravais_lattice()
+    try:
+        lattice = get_cell_parameterization(ase_structure.cell, cell_mode)
+    except ValueError as exc:
+        raise OptimizationParameterError(str(exc)) from exc
 
     if not hasattr(lattice, "vars"):
         raise OptimizationParameterError("Could not infer structural parameters from structure bravais lattice.")
@@ -214,6 +219,7 @@ def prepare_optimization_parameters(  # noqa: C901
     parameters: dict[str, Any],
     *,
     structure: Any = None,
+    cell_mode: str = "bravais",
     require_bounds: bool,
     require_initial_parameters: bool,
     reporter: Callable[[str], None] | None = None,
@@ -223,13 +229,17 @@ def prepare_optimization_parameters(  # noqa: C901
     Contract:
     - Number of variables is inferred and must not be provided by users.
     - ``bounds`` can be either a scalar multiplier or a list of [low, high] pairs.
+    - ``cell_mode='unrestricted'`` uses six cell parameters in angstroms/degrees.
     """
 
     if "dimensions" in parameters:
         raise OptimizationParameterError("'dimensions' must not be passed explicitly. It is inferred automatically.")
+    mode_error = validate_cell_mode(cell_mode)
+    if mode_error is not None:
+        raise OptimizationParameterError(mode_error)
 
     initial_parameters = _as_float_array(parameters.get("initial_parameters"), field_name="initial_parameters")
-    structure_context = _structure_lattice_context(structure) if structure is not None else None
+    structure_context = _structure_lattice_context(structure, cell_mode) if structure is not None else None
 
     if initial_parameters is not None and structure_context is not None:
         structure_parameters = structure_context["parameter_values"]
@@ -247,6 +257,10 @@ def prepare_optimization_parameters(  # noqa: C901
                 f"{structure_parameters.size} parameters ({expected}). "
                 "Using structure-inferred initial_parameters instead."
             )
+            if cell_mode == "unrestricted":
+                raise OptimizationParameterError(
+                    f"Unrestricted mode requires six initial_parameters (a, b, c, alpha, beta, gamma).\n{diagnostics}"
+                )
             if reporter is not None:
                 reporter(f"{message}\n{diagnostics}")
             initial_parameters = structure_parameters.copy()
@@ -293,6 +307,9 @@ def prepare_optimization_parameters(  # noqa: C901
             "Could not infer the number of variables automatically. Provide a 'structure', "
             "'initial_parameters', or list-form 'bounds'."
         )
+
+    if cell_mode == "unrestricted" and dimensions != 6:
+        raise OptimizationParameterError("Unrestricted mode requires six parameters (a, b, c, alpha, beta, gamma).")
 
     if bounds_array is not None and bounds_array.shape[0] != dimensions:
         raise OptimizationParameterError("Length mismatch between inferred variable count and normalized bounds.")
