@@ -1,9 +1,11 @@
+import subprocess
+import sys
 import unittest
 
 from aiida import load_profile
 from aiida.engine.utils import instantiate_process
 from aiida.manage import get_manager
-from aiida.orm import Bool, Computer, Dict, Float, Int, List, QueryBuilder, StructureData
+from aiida.orm import Bool, Computer, Dict, Float, Int, KpointsData, List, QueryBuilder, StructureData
 from aiida.orm.nodes.data.code.installed import InstalledCode
 from aiida.tools import delete_nodes
 from aiida_abacus.workflows.base import AbacusBaseWorkChain
@@ -400,6 +402,146 @@ class TestAbacusEvaluatorWorkchain(unittest.TestCase):
         self.assertEqual(len(workchain.ctx.builders), 2)
         self.assertAlmostEqual(workchain.ctx.builders[0].abacus.structure.cell_lengths[0], 5.4)
         self.assertAlmostEqual(workchain.ctx.builders[1].abacus.structure.cell_lengths[0], 5.6)
+
+
+class TestAbacusKpointsMesh(unittest.TestCase):
+    """The ``kpoints_mesh`` convention mirrors how the MPDS ABACUS workflows request meshes."""
+
+    def setUp(self):
+        # `instantiate_process` stores the WorkChainNode in the profile;
+        # collect the instances and remove them again after each test.
+        self._workchains = []
+
+    def tearDown(self):
+        if self._workchains:
+            delete_nodes([workchain.node.pk for workchain in self._workchains], dry_run=False)
+
+    def _instantiate(self, evaluator, **inputs):
+        runner = get_manager().get_runner()
+        workchain = instantiate_process(runner, evaluator, **inputs)
+        self._workchains.append(workchain)
+        return workchain
+
+    def _assert_kpoints(self, kpoints, mesh, structure):
+        self.assertIsInstance(kpoints, KpointsData)
+        built_mesh, offset = kpoints.get_kpoints_mesh()
+        self.assertEqual(list(mesh), list(built_mesh))
+        self.assertEqual([0.0, 0.0, 0.0], list(offset))
+        # The k-points cell must match the generated (distorted) structure.
+        self.assertEqual(structure.cell, kpoints.base.attributes.all["cell"])
+
+    def test_scf_kpoints_mesh_builds_kpoints_from_generated_structure(self):
+        code = _abacus_code()
+        workchain = self._instantiate(
+            AbacusSCFLatticeProblem,
+            structure=StructureData(ase=_silicon_atoms()),
+            targets=List(list=[[5.5]]),
+            calculator_parameters=Dict(
+                dict={
+                    "codes": {"abacus.code": code.full_label},
+                    "kpoints_mesh": [2, 3, 4],
+                    **SCF_CALCULATOR_PARAMETERS,
+                }
+            ),
+        )
+
+        result = workchain.generate_structures()
+
+        self.assertIsNone(result)
+        builder = workchain.ctx.builders[0]
+        self._assert_kpoints(builder.kpoints, [2, 3, 4], builder.abacus.structure)
+        self.assertEqual([5.5, 5.5, 5.5], builder.abacus.structure.cell_lengths)
+
+    def test_relax_kpoints_mesh_lands_in_base_namespace(self):
+        code = _abacus_code()
+        workchain = self._instantiate(
+            AbacusRelaxLatticeProblem,
+            structure=StructureData(ase=_silicon_atoms()),
+            targets=List(list=[[5.6]]),
+            calculator_parameters=Dict(
+                dict={
+                    "codes": {"base.abacus.code": code.full_label},
+                    "kpoints_mesh": [4, 4, 4],
+                    **RELAX_CALCULATOR_PARAMETERS,
+                }
+            ),
+        )
+
+        result = workchain.generate_structures()
+
+        self.assertIsNone(result)
+        builder = workchain.ctx.builders[0]
+        self._assert_kpoints(builder.base.kpoints, [4, 4, 4], builder.structure)
+
+    def test_scf_without_kpoints_mesh_leaves_kpoints_unset(self):
+        code = _abacus_code()
+        workchain = self._instantiate(
+            AbacusSCFLatticeProblem,
+            structure=StructureData(ase=_silicon_atoms()),
+            targets=List(list=[[5.5]]),
+            calculator_parameters=Dict(
+                dict={
+                    "codes": {"abacus.code": code.full_label},
+                    **SCF_CALCULATOR_PARAMETERS,
+                }
+            ),
+        )
+
+        workchain.generate_structures()
+
+        self.assertIsNone(workchain.ctx.builders[0].kpoints)
+
+    def test_kpoints_mesh_on_evaluator_without_keyword_reports_generation_error(self):
+        class _NoKpointsKeyword(AbacusSCFLatticeProblem):
+            kpoints_keyword = None
+
+        code = _abacus_code()
+        workchain = self._instantiate(
+            _NoKpointsKeyword,
+            structure=StructureData(ase=_silicon_atoms()),
+            targets=List(list=[[5.5]]),
+            calculator_parameters=Dict(
+                dict={
+                    "codes": {"abacus.code": code.full_label},
+                    "kpoints_mesh": [2, 2, 2],
+                    **SCF_CALCULATOR_PARAMETERS,
+                }
+            ),
+        )
+
+        result = workchain.generate_structures()
+
+        self.assertIsNotNone(result)
+        self.assertEqual(result.status, 493)
+        self.assertEqual(workchain.ctx.builders, [])
+
+
+class TestWorkflowsReExports(unittest.TestCase):
+    """The package-level re-exports tolerate a missing optional aiida-abacus."""
+
+    def test_abacus_names_reexported_from_workflows_package(self):
+        import aiida_reoptimize.workflows as workflows_package
+
+        self.assertIs(workflows_package.AbacusSCFLatticeProblem, AbacusSCFLatticeProblem)
+        self.assertIs(workflows_package.AdamAbacusRelaxOptimizer, AdamAbacusRelaxOptimizer)
+        for name in workflows_package.__all__:
+            self.assertTrue(hasattr(workflows_package, name), name)
+
+    def test_subpackage_namespaces_reexport_abacus(self):
+        from aiida_reoptimize.workflows import Evaluation, Optimization
+
+        self.assertIs(Evaluation.AbacusSCFLatticeProblem, AbacusSCFLatticeProblem)
+        self.assertIs(Optimization.AdamAbacusSCFOptimizer, AdamAbacusSCFOptimizer)
+
+    def test_import_survives_missing_aiida_abacus(self):
+        """FLEUR/CRYSTAL-only installs must still import the workflows package."""
+        script = (
+            "import sys; sys.modules['aiida_abacus'] = None; "
+            "import aiida_reoptimize.workflows as w; "
+            "assert 'AdamAbacusSCFOptimizer' not in w.__all__; "
+            "assert hasattr(w, 'AdamFleurSCFOptimizer') and hasattr(w, 'AdamCrystalOptimizer')"
+        )
+        subprocess.run([sys.executable, "-c", script], check=True)  # noqa: S603
 
 
 if __name__ == "__main__":

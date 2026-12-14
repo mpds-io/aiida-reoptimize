@@ -19,6 +19,12 @@ cd aiida-reoptimize
 pip install .
 ```
 
+ABACUS support is opt-in: install it with `pip install .[abacus]`.
+MPDS deployments should not install the extra: they provide their own patched
+`aiida-abacus` fork (see `deploy/requirements-abacus.txt` in
+[mpds-aiida](https://github.com/mpds-io/mpds-aiida)), which supplies the same
+`aiida_abacus` module.
+
 Note dynamic vs. static workflows:
 
 * **Dynamic workflows** (created via `OptimizerBuilder`) allow you to flexibly combine optimizers, evaluators, and extractors at runtime. **However, they can only be used with the AiiDA `run` (not `submit`) method, because they are not importable by the AiiDA daemon.**
@@ -51,6 +57,8 @@ Static lattice evaluators share the same core inputs:
 - `targets`: list of lattice perturbations to evaluate
 - `calculator_parameters`: inputs forwarded to the underlying calculator workchain
 - `structure_keyword`: optional path to the structure input in the target builder, defaults to `['structure']` (`['abacus', 'structure']` for `AbacusSCFLatticeProblem`, whose calculation inputs live in the `abacus` namespace)
+
+The ABACUS evaluators also accept a top-level `kpoints_mesh` entry in `calculator_parameters` (e.g. `[8, 8, 8]`): it is turned into a `KpointsData` node matched to every generated structure and attached at the k-points input of the calculator (`kpoints` for the SCF evaluator, `base.kpoints` for the relax one), mirroring the explicit meshes used by the MPDS ABACUS workflows in [mpds-aiida](https://github.com/mpds-io/mpds-aiida).
 
 ### How To Add A Custom Static Workflow
 

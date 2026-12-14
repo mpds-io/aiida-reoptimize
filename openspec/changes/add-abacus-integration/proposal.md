@@ -8,7 +8,9 @@ aiida-reoptimize currently ships static evaluators and optimizers for CRYSTAL an
 - Add 14 static ABACUS optimizer workchains (7 algorithms x 2 evaluators) registered as entry points
 - Make `StructureCalculator` assign nested calculator parameters key by key when they target an AiiDA input namespace (required because ABACUS calculation inputs live in the `abacus` / `base.abacus` namespaces and partial whole-namespace assignment fails port validation)
 - Allow dotted paths in the `codes` mapping of `calculator_parameters` so codes can be referenced inside nested namespaces (`"abacus.code"`, `"base.abacus.code"`)
-- Add `aiida-abacus>=0.3.1,<0.4` as a dependency and register the new entry points
+- Add the top-level `kpoints_mesh` convention: an explicit Gamma-centred mesh (e.g. `[8, 8, 8]`) is turned into a `KpointsData` node matched to every generated structure and attached at the calculator's k-points input (`kpoints` / `base.kpoints`)
+- Ship `aiida-abacus>=0.3.1,<0.4` as the optional `abacus` extra instead of a hard dependency, and guard the ABACUS imports so FLEUR/CRYSTAL-only installations keep working; MPDS deployments provide their own patched `aiida_abacus` (the internal aiida-penteract fork pinned by mpds-aiida), which must not be shadowed by the PyPI package
+- Align the ABACUS support with the MPDS ABACUS workflows (mpds-aiida PR "Add ABACUS phonon workflows"): explicit k-meshes, `flat_output` settings under yascheduler, and MPDS-style relax flags (`meta_convergence = False`, `max_meta_convergence_iterations = 1`) are documented and supported through `calculator_parameters`
 - Add ABACUS examples and update README/docs accordingly
 
 ## Capabilities

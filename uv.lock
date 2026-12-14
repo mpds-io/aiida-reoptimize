@@ -154,7 +154,6 @@ name = "aiida-reoptimize"
 version = "0.8.14"
 source = { virtual = "." }
 dependencies = [
-    { name = "aiida-abacus" },
     { name = "aiida-core" },
     { name = "aiida-crystal-dft" },
     { name = "aiida-fleur" },
@@ -163,6 +162,11 @@ dependencies = [
     { name = "mpds-client" },
     { name = "pymoo" },
     { name = "spglib" },
+]
+
+[package.optional-dependencies]
+abacus = [
+    { name = "aiida-abacus" },
 ]
 
 [package.dev-dependencies]
@@ -177,7 +181,7 @@ docs = [
 
 [package.metadata]
 requires-dist = [
-    { name = "aiida-abacus", specifier = ">=0.3.1,<0.4" },
+    { name = "aiida-abacus", marker = "extra == 'abacus'", specifier = ">=0.3.1,<0.4" },
     { name = "aiida-core", specifier = ">=2.5,<3" },
     { name = "aiida-crystal-dft", git = "https://github.com/tilde-lab/aiida-crystal-dft" },
     { name = "aiida-fleur", specifier = ">=2.0.0" },
@@ -187,6 +191,7 @@ requires-dist = [
     { name = "pymoo", specifier = ">=0.6.1.6,<0.7" },
     { name = "spglib", specifier = ">=2.6.0" },
 ]
+provides-extras = ["abacus"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "ruff", specifier = ">=0.6.9,<0.7" }]

@@ -47,11 +47,23 @@ CRYSTAL and FLEUR calculators keep codes and the structure at the top level of t
 
 **Rationale**: `AbacusBaseWorkChain` exposes the calculation outputs (`misc` Dict); `AbacusRelaxWorkChain` re-exposes them minus `structure`. `total_energy` is the final SCF total energy in eV for both `scf` and `cell-relax` runs.
 
-### D5: Dependency pin `aiida-abacus>=0.3.1,<0.4`
+### D5: Dependency extra `abacus` (`aiida-abacus>=0.3.1,<0.4`)
 
-**Choice**: PyPI 0.3.1 already contains `AbacusBaseWorkChain` with the `abacus` namespace, `AbacusRelaxWorkChain`, and `misc.total_energy`; 0.4 may break APIs (plugin is alpha-status), so an upper bound is pinned.
+**Choice**: `aiida-abacus` is shipped as the optional `abacus` extra, not as a hard dependency; the ABACUS imports in `aiida_reoptimize.workflows` (and its subpackages) are guarded with `try/except ImportError`, and `__all__` is extended only when the import succeeds.
 
-**Rationale**: Verified against the v0.3.1 tag of the upstream repository; the full test suite was additionally executed against a PyPI-installed `aiida-abacus==0.3.1` (46/46 passing), so the lock floor is exercised, not only inspected.
+**Rationale**: The MPDS deployment installs a patched `aiida-abacus` fork (the internal `aiida-penteract` repo pinned by mpds-aiida's `deploy/requirements-abacus.txt`: ABACUS 3.11 parsing, `flat_output`, `STRU_FINAL`). Since mpds-aiida depends on aiida-reoptimize, a hard PyPI pin would install the vanilla package alongside (or force an overwrite dance with) the fork, both providing the `aiida_abacus` module. The extra keeps standalone installs opt-in, and the guarded imports keep FLEUR/CRYSTAL-only environments importable — the AiiDA entry-point loader resolves `aiida_reoptimize.workflows.*` module paths, which executes the parent package `__init__`. PyPI 0.3.1 contains `AbacusBaseWorkChain` with the `abacus` namespace, `AbacusRelaxWorkChain`, and `misc.total_energy`; the `<0.4` bound contains the blast radius of breaking changes.
+
+### D6: Explicit k-points via the `kpoints_mesh` convention
+
+**Choice**: `calculator_parameters` accepts a top-level `kpoints_mesh` entry (list of three mesh divisions). `StaticEvalLatticeProblem.generate_structures` pops it, and for every generated builder builds a `KpointsData` node (`set_cell_from_structure` of the generated structure + `set_kpoints_mesh`) attached at the evaluator-specific `kpoints_keyword` path: `("kpoints",)` for `AbacusSCFLatticeProblem`, `("base", "kpoints")` for `AbacusRelaxLatticeProblem`. Evaluators without a `kpoints_keyword` reject the entry with `ERROR_STRUCTURE_GENERATION_FAILED` (493).
+
+**Rationale**: The MPDS ABACUS workflows optimize with an explicit Gamma-centred mesh (`kpoints: [8, 8, 8]` in `abacus_default.yml`), not only with `kpoints_distance`. `calculator_parameters` is a JSON `Dict` and cannot hold `KpointsData` nodes, and the mesh must match the cell of every *generated* (distorted) structure, so the node has to be built per target inside the evaluator. Reading the structure back from the builder via the new `StructureCalculator.get_nested` keeps the mechanism generic (any calculator with a k-points port can adopt it by declaring `kpoints_keyword`).
+
+### D7: Align with the MPDS ABACUS workflows, keep all 14 optimizers
+
+**Choice**: Keep both evaluators and all 14 optimizers (7 algorithms x 2 evaluators), consistent with the FLEUR/CRYSTAL sets; MPDS consumes the four it uses (Adam/RMSprop/BFGS/CG). Document the MPDS deployment pattern instead of hard-coding it: `flat_output` settings under yascheduler, `MPDSBSL_FIXED`-style pseudo families, and `meta_convergence = False` / `max_meta_convergence_iterations = 1` relax flags are passed through `calculator_parameters` unchanged.
+
+**Rationale**: The MPDS ABACUS workflows (mpds-aiida, "Add ABACUS phonon workflows" PR) optimize internally via `AbacusRelaxWorkChain` and import no aiida-reoptimize code; when they (or any MPDS-like consumer) switch to external optimization, the builder shapes they use — `abacus.*`, `base.abacus.*`, explicit meshes, `misc.total_energy` — are exactly what these evaluators wrap. Trimming the optimizer set would diverge from the FLEUR/CRYSTAL pattern for no functional gain.
 
 ## Risks / Trade-offs
 

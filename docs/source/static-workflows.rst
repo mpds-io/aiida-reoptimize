@@ -54,13 +54,35 @@ and may use dotted paths to address nested calculator namespaces, e.g.
 
 ABACUS-specific notes:
 
+- ``aiida-abacus`` is an optional dependency: install it with
+  ``pip install .[abacus]``. MPDS deployments must **not** install the extra:
+  they provide their own patched ``aiida_abacus`` (the internal fork pinned by
+  `mpds-aiida <https://github.com/mpds-io/mpds-aiida>`__ in
+  ``deploy/requirements-abacus.txt``), and installing the PyPI package
+  alongside it would shadow the fork.
 - ``pseudo_family`` selects an ``aiida-pseudo`` family (or ABACUS orbital
   family); the pseudopotentials and, if unspecified, the wavefunction cutoff
   are then resolved automatically by the workchain.
-- One of ``kpoints_distance`` or explicit ``kpoints`` is required; for lattice
-  optimization ``kpoints_distance`` is usually the right choice.
+- K points: either ``kpoints_distance`` (the workchain picks the mesh for
+  every generated structure) or the top-level ``kpoints_mesh`` entry (e.g.
+  ``[8, 8, 8]``), which is turned into a ``KpointsData`` node matched to the
+  cell of every generated structure and attached at the k-points input of
+  the calculator (``kpoints`` for the SCF evaluator, ``base.kpoints`` for
+  the relax evaluator). The explicit form mirrors how the MPDS ABACUS
+  workflows request meshes.
 - The extracted objective is ``misc.total_energy`` (in eV), which both
   ABACUS workchains expose as their ``misc`` output.
+- When the ABACUS code runs under ``yascheduler``, pass
+  ``abacus.settings = {"flat_output": True}`` through
+  ``calculator_parameters``: the patched plugin then retrieves the output
+  files flat, matching the yascheduler download layout (the MPDS workflows
+  do the same).
+- Convergence caveat: the ``aiida-abacus`` parser reports a finished job
+  even when the final SCF cycle did not converge. The MPDS ABACUS workflows
+  therefore verify convergence by parsing ``running_scf.log``; the
+  optimizers here read ``misc.total_energy`` as parsed, so make sure the
+  SCF settings (``scf_thr``, ``scf_nmax``) are robust for every distorted
+  structure of the batch.
 - The pseudopotentials are staged in a ``pseudo/`` subfolder of the working
   directory. Verify that this subfolder reaches the machine that actually
   executes the code: some scheduling setups stage task folders without
@@ -151,7 +173,9 @@ Submitting a Static ABACUS Optimizer
                        "max_wallclock_seconds": 21600,
                    }},
                },
-               "kpoints_distance": 0.15,
+               # Explicit mesh, as in the MPDS ABACUS workflows; use
+               # `kpoints_distance` to let the workchain pick the mesh.
+               "kpoints_mesh": [8, 8, 8],
                "pseudo_family": "SSSP_1.3_PBE_efficiency",
            },
        }),
@@ -159,7 +183,8 @@ Submitting a Static ABACUS Optimizer
 
 For relax-based evaluations use e.g. ``AdamAbacusRelaxOptimizer`` with the
 same calculator parameters nested under ``base`` and the code referenced as
-``"base.abacus.code"`` (see ``examples/abacus_relax/adam.py``).
+``"base.abacus.code"`` (see ``examples/abacus_relax/adam.py``); the explicit
+mesh then lands at ``base.kpoints``.
 
 Adding Custom Static Workflows
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

@@ -9,7 +9,7 @@ structures before dispatching the calculator workchains.
 from typing import Any, Protocol, Type
 
 from aiida.engine import ToContext, WorkChain
-from aiida.orm import Dict, List, StructureData, load_code, load_node
+from aiida.orm import Dict, KpointsData, List, StructureData, load_code, load_node
 from aiida.plugins import DataFactory
 
 from aiida_reoptimize.structure.dynamic_structure import (
@@ -176,6 +176,12 @@ class _StaticEvalStructureBase(WorkChain):
     """
 
     calculator_workchain: Type[WorkChain]
+
+    #: Builder path of the k-points input of the calculator workchain, if it
+    #: has one. Evaluators that define it accept a top-level ``kpoints_mesh``
+    #: entry (list of three mesh divisions) in ``calculator_parameters`` and
+    #: attach a matching ``KpointsData`` node to every generated builder.
+    kpoints_keyword: tuple[str, ...] | None = None
 
     @classmethod
     def define(cls, spec):
@@ -383,12 +389,50 @@ class StaticEvalLatticeProblem(_StaticEvalStructureBase):
     different optimization tasks.
     """
 
+    def _attach_kpoints_mesh(self, structure_calculator, builder, mesh):
+        """Attach an explicit k-point mesh to a generated calculator builder.
+
+        Builds a ``KpointsData`` node with the mesh requested through the
+        top-level ``kpoints_mesh`` entry of ``calculator_parameters``, using
+        the cell of the generated structure, and injects it at the
+        evaluator-specific ``kpoints_keyword`` path of the builder.
+
+        Args:
+            structure_calculator: The ``StructureCalculator`` that built ``builder``.
+            builder: Calculator builder carrying the generated structure.
+            mesh: List of three mesh divisions along the reciprocal axes.
+
+        Raises:
+            StructureGenerationError: If the evaluator defines no ``kpoints_keyword``
+                or the mesh cannot be turned into a valid ``KpointsData`` node.
+        """
+        if not self.kpoints_keyword:
+            raise StructureGenerationError(
+                "calculator_parameters contain 'kpoints_mesh', but "
+                f"{self.__class__.__name__} does not define a 'kpoints_keyword' "
+                "(the builder path of the k-points input)."
+            )
+        structure_keyword = tuple(self.inputs.structure_keyword.get_list())
+        try:
+            structure = structure_calculator.get_nested(builder, structure_keyword)
+            kpoints = KpointsData()
+            kpoints.set_cell_from_structure(structure)
+            kpoints.set_kpoints_mesh(list(mesh))
+        except Exception as exc:
+            raise StructureGenerationError(
+                f"Failed to build the k-points mesh {mesh} for the generated structure: {exc}"
+            ) from exc
+        structure_calculator.set_nested(builder, tuple(self.kpoints_keyword), kpoints)
+
     def generate_structures(self):
         """Generate new structures using ``StructureCalculator`` and store builders in context."""
 
         self.ctx.builders = []
         targets = self._targets()
         calculator_parameters = self.prepare_calculator_parameters()
+        # The mesh is turned into a per-structure `KpointsData` node instead of
+        # being forwarded to the builder, which expects a node and not a list.
+        kpoints_mesh = calculator_parameters.pop("kpoints_mesh", None)
 
         structure_calculator = StructureCalculator(
             structure=self.inputs.structure.get_ase(),
@@ -406,6 +450,8 @@ class StaticEvalLatticeProblem(_StaticEvalStructureBase):
         for index, x in enumerate(targets):
             try:
                 builder = structure_calculator.get_builder(x, target_index=index)
+                if kpoints_mesh is not None:
+                    self._attach_kpoints_mesh(structure_calculator, builder, kpoints_mesh)
             except ParameterVectorMismatchError as exc:
                 self.report(f"Invalid lattice parameter vector at target {index}: {exc}")
                 return self.exit_codes.ERROR_INVALID_PARAMETER_VECTOR

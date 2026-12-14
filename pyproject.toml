@@ -35,8 +35,16 @@ dependencies = [
     "spglib>=2.6.0",
     "ase-fleur @ git+https://github.com/JuDFTteam/ase-fleur",
     "aiida-fleur>=2.0.0",
-    "aiida-abacus>=0.3.1,<0.4",
     "aiida-crystal-dft @ git+https://github.com/tilde-lab/aiida-crystal-dft"
+]
+
+[project.optional-dependencies]
+# ABACUS support is opt-in: MPDS deployments provide their own patched
+# `aiida_abacus` (the internal aiida-penteract fork pinned by
+# mpds-aiida's deploy/requirements-abacus.txt), and installing the PyPI
+# package alongside it would shadow the fork.
+abacus = [
+    "aiida-abacus>=0.3.1,<0.4",
 ]
 
 [project.urls]

@@ -344,6 +344,29 @@ class StructureCalculator:
         )
         return _format_lines("Structure calculator diagnostics:", dynamic_details)
 
+    def get_nested(self, builder, path):
+        """Return the value at a nested attribute path in a process builder.
+
+        Args:
+            builder: AiiDA process builder object.
+            path: Tuple of keys/attributes leading to the target.
+
+        Returns:
+            The value stored at the given path.
+
+        Raises:
+            StructureGenerationError: If the path cannot be resolved.
+        """
+        obj = builder
+        for key in path:
+            if hasattr(obj, key):
+                obj = getattr(obj, key)
+            elif isinstance(obj, dict) and key in obj:
+                obj = obj[key]
+            else:
+                raise StructureGenerationError(f"Cannot find '{key}' in input path {path}")
+        return obj
+
     def set_nested(self, builder, path, value):
         """Set a value at a nested attribute or dict path in a process builder.
 
