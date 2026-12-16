@@ -311,6 +311,64 @@ class TestAbacusBuilderGeneration(unittest.TestCase):
 
         self.assertIn("'abacus.structure'", str(ctx.exception))
 
+    def test_misaddressed_relax_flags_rejected_at_builder_generation(self):
+        """Relax flags nested under ``base`` must fail fast, not at submission.
+
+        ``meta_convergence`` and ``max_meta_convergence_iterations`` are
+        top-level ports of ``AbacusRelaxWorkChain``; the dynamic ``base``
+        namespace would silently swallow them, crashing only at submission
+        time with an obscure dynamic-port validation error.
+        """
+        structure_calculator = StructureCalculator(
+            structure=_silicon_atoms(),
+            calculator=AbacusRelaxWorkChain,
+            calculator_parameters={
+                "base": {
+                    "abacus": {"parameters": {"input": {"calculation": "cell-relax"}}},
+                    "meta_convergence": False,
+                    "max_meta_convergence_iterations": 1,
+                }
+            },
+            structure_keyword=("structure",),
+        )
+
+        with self.assertRaises(StructureGenerationError) as ctx:
+            structure_calculator.get_builder([5.5])
+
+        self.assertIn("base.meta_convergence", str(ctx.exception))
+
+    def test_top_level_relax_flags_reach_their_ports(self):
+        """The MPDS relax flags are top-level inputs of the relax workchain."""
+        structure_calculator = StructureCalculator(
+            structure=_silicon_atoms(),
+            calculator=AbacusRelaxWorkChain,
+            calculator_parameters={
+                **RELAX_CALCULATOR_PARAMETERS,
+                "meta_convergence": False,
+                "max_meta_convergence_iterations": 1,
+            },
+            structure_keyword=("structure",),
+        )
+
+        builder = structure_calculator.get_builder([5.5])
+
+        self.assertEqual(builder.meta_convergence, Bool(False))
+        self.assertEqual(builder.max_meta_convergence_iterations, Int(1))
+
+    def test_pure_dynamic_namespace_accepts_arbitrary_keys(self):
+        """``abacus.pseudos`` declares no ports, so element keys pass through."""
+        pseudo = Dict(dict={"filename": "Si.upf"})
+        structure_calculator = StructureCalculator(
+            structure=_silicon_atoms(),
+            calculator=AbacusBaseWorkChain,
+            calculator_parameters={"abacus": {"pseudos": {"Si": pseudo}}},
+            structure_keyword=("abacus", "structure"),
+        )
+
+        builder = structure_calculator.get_builder([5.5])
+
+        self.assertIs(builder.abacus.pseudos["Si"], pseudo)
+
     def test_builder_needs_no_code_until_submission(self):
         """The code is supplied at evaluation time via the ``codes`` mapping."""
         structure_calculator = StructureCalculator(
@@ -402,6 +460,35 @@ class TestAbacusEvaluatorWorkchain(unittest.TestCase):
         self.assertEqual(len(workchain.ctx.builders), 2)
         self.assertAlmostEqual(workchain.ctx.builders[0].abacus.structure.cell_lengths[0], 5.4)
         self.assertAlmostEqual(workchain.ctx.builders[1].abacus.structure.cell_lengths[0], 5.6)
+
+    def test_relax_generate_structures_rejects_misaddressed_flags(self):
+        """Relax flags nested under ``base`` exit 493 before any submission.
+
+        The dynamic ``base`` namespace would silently swallow the flags;
+        with the pre-check they surface as ``ERROR_STRUCTURE_GENERATION_FAILED``.
+        """
+        code = _abacus_code()
+        calculator_parameters = {
+            "codes": {"base.abacus.code": code.full_label},
+            **RELAX_CALCULATOR_PARAMETERS,
+        }
+        calculator_parameters["base"] = {
+            **RELAX_CALCULATOR_PARAMETERS["base"],
+            "meta_convergence": False,
+            "max_meta_convergence_iterations": 1,
+        }
+        workchain = self._instantiate(
+            AbacusRelaxLatticeProblem,
+            structure=StructureData(ase=_silicon_atoms()),
+            targets=List(list=[[5.5]]),
+            calculator_parameters=Dict(dict=calculator_parameters),
+        )
+
+        result = workchain.generate_structures()
+
+        self.assertIsNotNone(result)
+        self.assertEqual(result.status, 493)
+        self.assertEqual(workchain.ctx.builders, [])
 
 
 class TestAbacusKpointsMesh(unittest.TestCase):

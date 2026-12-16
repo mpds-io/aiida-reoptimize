@@ -28,11 +28,15 @@ parameter vector, inserting the modified structure at a configurable nested path
    Calculator parameters are set on the builder one by one. Dictionary values
    that target an AiiDA input namespace (e.g. ``abacus`` of
    ``AbacusBaseWorkChain``) are set key by key, so partial namespaces are
-   accepted and previously set values are preserved. Values rejected by the
-   builder — unknown ports (in non-dynamic namespaces) or wrong types — raise
+   accepted and previously set values are preserved. A key that is not a
+   declared port of the builder namespace it addresses — including dynamic
+   namespaces such as ``abacus`` or ``base`` — or a value of the wrong type
+   raises
    :class:`~aiida_reoptimize.structure.dynamic_structure.StructureGenerationError`,
    which the static evaluators report as the
-   ``ERROR_STRUCTURE_GENERATION_FAILED`` exit code.
+   ``ERROR_STRUCTURE_GENERATION_FAILED`` exit code. Namespaces that declare
+   no ports (pure dynamic mappings such as ``abacus.pseudos`` or
+   ``abacus.monitors``) accept arbitrary keys.
 
 .. autoclass:: aiida_reoptimize.structure.dynamic_structure.StructureCalculator
    :members:

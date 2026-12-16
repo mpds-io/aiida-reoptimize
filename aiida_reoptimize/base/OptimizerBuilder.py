@@ -205,7 +205,9 @@ class OptimizerBuilder:
             calculator_parameters=calculator_parameters,
         )
 
-        evaluator_workchain = cls._make_bulk_evaluator(problem_builder, evaluator=evaluator_base)  # ty:ignore[invalid-argument-type]
+        evaluator_workchain = cls._make_bulk_evaluator(
+            problem_builder, evaluator=evaluator_base
+        )  # ty:ignore[invalid-argument-type]
 
         return cls(
             optimizer_workchain=optimizer_workchain, evaluator_workchain=evaluator_workchain, extractor=extractor
@@ -246,7 +248,9 @@ class OptimizerBuilder:
             calculator_parameters=calculator_parameters,
         )
 
-        evaluator_workchain = cls._make_bulk_evaluator(problem_builder, evaluator=evaluator_base)  # ty:ignore[invalid-argument-type]
+        evaluator_workchain = cls._make_bulk_evaluator(
+            problem_builder, evaluator=evaluator_base
+        )  # ty:ignore[invalid-argument-type]
 
         return cls(
             optimizer_workchain=optimizer_workchain,

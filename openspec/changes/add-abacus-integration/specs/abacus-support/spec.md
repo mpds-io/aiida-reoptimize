@@ -1,3 +1,5 @@
+## ADDED Requirements
+
 ### Requirement: ABACUS static evaluators
 The package SHALL provide static evaluator workchains `AbacusSCFLatticeProblem` (bound to `AbacusBaseWorkChain`) and `AbacusRelaxLatticeProblem` (bound to `AbacusRelaxWorkChain`) that inherit from `StaticEvalLatticeProblem`, are registered as `aiida.workflows` entry points, and inject the generated structure into the calculator builder at the code-specific structure path.
 

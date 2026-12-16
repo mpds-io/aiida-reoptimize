@@ -27,11 +27,16 @@ atoms = crystal(
 
 # Set up the optimizer for structure optimization. The relax workchain
 # consumes its ABACUS calculation inputs from the `base.abacus` namespace.
+# MPDS-style relax runs pin the meta-convergence loop to a single
+# `cell-relax` per evaluation (both flags are top-level inputs of the
+# relax workchain, not nested under `base`).
 builder = OptimizerBuilder.from_ase(
     optimizer_workchain=AdamOptimizer,
     calculator_workchain=AbacusRelaxWorkChain,
     extractor=extractor,
     calculator_parameters={
+        "meta_convergence": False,
+        "max_meta_convergence_iterations": 1,
         "base": {
             "abacus": {
                 "code": code,
@@ -60,7 +65,7 @@ builder = OptimizerBuilder.from_ase(
             },
             "kpoints_distance": 0.15,
             "pseudo_family": "SSSP_1.3_PBE_efficiency",
-        }
+        },
     },
     bulk=atoms,
     structure_keyword=("structure",),

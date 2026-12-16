@@ -55,9 +55,11 @@ class AbacusRelaxLatticeProblem(StaticEvalLatticeProblem):
     The top-level ``kpoints_mesh`` entry of ``calculator_parameters``
     (e.g. ``[8, 8, 8]``) is turned into a ``KpointsData`` node matched to
     every generated structure and attached at the ``base.kpoints`` input.
-    MPDS-style relax runs also set ``base.meta_convergence = False`` and
-    ``base.max_meta_convergence_iterations = 1`` in ``calculator_parameters``
-    to run a single ABACUS ``cell-relax`` per evaluation.
+    MPDS-style relax runs also set the top-level ``meta_convergence = False``
+    and ``max_meta_convergence_iterations = 1`` entries of
+    ``calculator_parameters`` — both are top-level inputs of
+    ``AbacusRelaxWorkChain``, not nested under ``base`` — to run a single
+    ABACUS ``cell-relax`` per evaluation.
     """
 
     calculator_workchain = AbacusRelaxWorkChain

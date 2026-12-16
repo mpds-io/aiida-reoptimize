@@ -413,8 +413,26 @@ class StructureCalculator:
             path: Namespace path leading to ``key`` (for error reporting).
 
         Raises:
-            StructureGenerationError: If the value is rejected by the builder.
+            StructureGenerationError: If the key is not a declared port of the
+                target namespace (AiiDA would silently swallow it on dynamic
+                namespaces) or the value is rejected by the builder.
         """
+        if isinstance(obj, ProcessBuilderNamespace):
+            # AiiDA silently stores unknown keys on dynamic input namespaces
+            # (e.g. the ``base`` namespace of ``AbacusRelaxWorkChain``); they
+            # then fail at submission time with an obscure dynamic-port
+            # message, or are ignored outright. Reject them here instead.
+            # Namespaces that declare no ports (pure dynamic mappings such as
+            # ``abacus.pseudos``) exist to carry arbitrary keys and keep
+            # accepting them.
+            declared = [name for name in dir(obj) if not name.startswith("_")]
+            if declared and key not in declared:
+                name = ".".join((*path, key))
+                raise StructureGenerationError(
+                    f"Failed to set calculator parameter '{name}' on the builder: "
+                    f"'{key}' is not a declared input of the namespace "
+                    f"(declared inputs: {', '.join(sorted(declared))})."
+                )
         if isinstance(value, dict):
             nested = getattr(obj, key, None)
             if isinstance(nested, ProcessBuilderNamespace):
