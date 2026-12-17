@@ -157,7 +157,7 @@ class EvalWorkChainStructureProblem(_EvalBaseWorkChain):
             serializer=to_aiida_type,
             default=lambda: Str(getattr(cls.problem_builder, "cell_mode", "bravais")),
             validator=validate_cell_mode,
-            help="Cell parameterization for structure generation.",
+            help="Cell parametrization for structure generation.",
         )
 
     def evaluate(self):
@@ -216,7 +216,7 @@ class _StaticEvalStructureBase(WorkChain):
             serializer=to_aiida_type,
             default=lambda: Str("bravais"),
             validator=validate_cell_mode,
-            help="Cell parameterization: 'bravais' or 'unrestricted' (a, b, c, alpha, beta, gamma).",
+            help="Cell parametrization: 'bravais' or 'unrestricted' (a, b, c, alpha, beta, gamma).",
         )
 
         spec.input(
@@ -253,7 +253,7 @@ class _StaticEvalStructureBase(WorkChain):
         spec.exit_code(
             490,
             "ERROR_INVALID_PARAMETER_VECTOR",
-            message="Target parameter vector is incompatible with the selected cell parameterization.",
+            message="Target parameter vector is incompatible with the selected cell parametrization.",
         )
         spec.exit_code(
             491,
@@ -393,7 +393,7 @@ class StaticEvalLatticeProblem(_StaticEvalStructureBase):
                 cell_mode=self.inputs.cell_mode.value,
             )
         except ValueError as exc:
-            self.report(f"Could not initialize cell parameterization: {exc}")
+            self.report(f"Could not initialize cell parametrization: {exc}")
             return self.exit_codes.ERROR_STRUCTURE_GENERATION_FAILED
         self.report(
             structure_calculator.format_diagnostics(
