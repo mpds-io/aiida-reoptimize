@@ -58,8 +58,6 @@ Static lattice evaluators share the same core inputs:
 - `calculator_parameters`: inputs forwarded to the underlying calculator workchain
 - `structure_keyword`: optional path to the structure input in the target builder, defaults to `['structure']` (`['abacus', 'structure']` for `AbacusSCFLatticeProblem`, whose calculation inputs live in the `abacus` namespace)
 
-The ABACUS evaluators also accept a top-level `kpoints_mesh` entry in `calculator_parameters` (e.g. `[8, 8, 8]`): it is turned into a `KpointsData` node matched to every generated structure and attached at the k-points input of the calculator (`kpoints` for the SCF evaluator, `base.kpoints` for the relax one), mirroring the explicit meshes used by the MPDS ABACUS workflows in [mpds-aiida](https://github.com/mpds-io/mpds-aiida).
-
 ### How To Add A Custom Static Workflow
 
 Minimal pattern for adding your own static evaluator and optimizer while keeping compatibility with `submit` and AiiDA entry points.

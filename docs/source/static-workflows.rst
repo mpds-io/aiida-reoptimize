@@ -63,13 +63,9 @@ ABACUS-specific notes:
 - ``pseudo_family`` selects an ``aiida-pseudo`` family (or ABACUS orbital
   family); the pseudopotentials and, if unspecified, the wavefunction cutoff
   are then resolved automatically by the workchain.
-- K points: either ``kpoints_distance`` (the workchain picks the mesh for
-  every generated structure) or the top-level ``kpoints_mesh`` entry (e.g.
-  ``[8, 8, 8]``), which is turned into a ``KpointsData`` node matched to the
-  cell of every generated structure and attached at the k-points input of
-  the calculator (``kpoints`` for the SCF evaluator, ``base.kpoints`` for
-  the relax evaluator). The explicit form mirrors how the MPDS ABACUS
-  workflows request meshes.
+- K points: ``kpoints_distance`` — the workchain picks the mesh for
+  every generated structure. A legacy top-level ``kpoints_mesh`` entry
+  is ignored with a log warning.
 - The extracted objective is ``misc.total_energy`` (in eV), which both
   ABACUS workchains expose as their ``misc`` output.
 - When the ABACUS code runs under ``yascheduler``, pass
@@ -100,23 +96,23 @@ Optimization WorkChains
 Thirty-five static optimizer workchains are available, combining 7 algorithms with
 5 evaluator types:
 
-+--------------+-------------------------------+-------------------------------+
-| Algorithm    | CRYSTAL                       | FLEUR SCF                     |
-+==============+===============================+===============================+
-| Adam         | ``AdamCrystalOptimizer``      | ``AdamFleurSCFOptimizer``     |
-+--------------+-------------------------------+-------------------------------+
-| CDG          | ``CDGCrystalOptimizer``       | ``CDGFleurSCFOptimizer``      |
-+--------------+-------------------------------+-------------------------------+
-| RMSprop      | ``RMSpropCrystalOptimizer``   | ``RMSpropFleurSCFOptimizer``  |
-+--------------+-------------------------------+-------------------------------+
-| BFGS         | ``BFGSCrystalOptimizer``      | ``BFGSFleurSCFOptimizer``     |
-+--------------+-------------------------------+-------------------------------+
-| PyMOO        | ``PyMOOCrystalOptimizer``     | ``PyMOOFleurSCFOptimizer``    |
-+--------------+-------------------------------+-------------------------------+
-| G3PCX        | ``G3PCXCrystalOptimizer``     | ``G3PCXFleurSCFOptimizer``    |
-+--------------+-------------------------------+-------------------------------+
-| NRBO         | ``NRBOCrystalOptimizer``      | ``NRBOFleurSCFOptimizer``     |
-+--------------+-------------------------------+-------------------------------+
++------------------+---------------------------+---------------------------+
+| Algorithm        | CRYSTAL                   | FLEUR SCF                 |
++==================+===========================+===========================+
+| Adam             | ``AdamCrystalOptimizer``  | ``AdamFleurSCFOptimizer`` |
++------------------+---------------------------+---------------------------+
+| CDG              | ``CDGCrystalOptimizer``   | ``CDGFleurSCFOptimizer``  |
++------------------+---------------------------+---------------------------+
+| RMSprop          | ``RMSpropCrystalOptimizer``| ``RMSpropFleurSCFOptimizer``
++------------------+---------------------------+---------------------------+
+| BFGS             | ``BFGSCrystalOptimizer``  | ``BFGSFleurSCFOptimizer`` |
++------------------+---------------------------+---------------------------+
+| PyMOO            | ``PyMOOCrystalOptimizer`` | ``PyMOOFleurSCFOptimizer``|
++------------------+---------------------------+---------------------------+
+| G3PCX            | ``G3PCXCrystalOptimizer`` | ``G3PCXFleurSCFOptimizer``|
++------------------+---------------------------+---------------------------+
+| NRBO             | ``NRBOCrystalOptimizer``  | ``NRBOFleurSCFOptimizer`` |
++------------------+---------------------------+---------------------------+
 
 (The same 7 algorithms are also available for FLEUR relax, e.g.
 ``AdamFleurRelaxOptimizer``, and for ABACUS SCF and ABACUS relax, e.g.
@@ -173,9 +169,7 @@ Submitting a Static ABACUS Optimizer
                        "max_wallclock_seconds": 21600,
                    }},
                },
-               # Explicit mesh, as in the MPDS ABACUS workflows; use
-               # `kpoints_distance` to let the workchain pick the mesh.
-               "kpoints_mesh": [8, 8, 8],
+               "kpoints_distance": 0.15,
                "pseudo_family": "SSSP_1.3_PBE_efficiency",
            },
        }),
@@ -183,8 +177,7 @@ Submitting a Static ABACUS Optimizer
 
 For relax-based evaluations use e.g. ``AdamAbacusRelaxOptimizer`` with the
 same calculator parameters nested under ``base`` and the code referenced as
-``"base.abacus.code"`` (see ``examples/abacus_relax/adam.py``); the explicit
-mesh then lands at ``base.kpoints``.
+``"base.abacus.code"`` (see ``examples/abacus_relax/adam.py``).
 
 Adding Custom Static Workflows
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

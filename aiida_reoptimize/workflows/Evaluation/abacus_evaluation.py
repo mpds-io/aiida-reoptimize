@@ -20,16 +20,11 @@ class AbacusSCFLatticeProblem(StaticEvalLatticeProblem):
     - ``structure_keyword``: path to the structure input in the builder
       (defaults to ``["abacus", "structure"]``).
 
-    The top-level ``kpoints_mesh`` entry of ``calculator_parameters``
-    (e.g. ``[8, 8, 8]``) is turned into a ``KpointsData`` node matched to
-    every generated structure and attached at the ``kpoints`` input, mirroring
-    how the MPDS ABACUS workflows (mpds-aiida) request explicit meshes.
-    Alternatively, pass ``kpoints_distance`` to let the workchain pick the
-    mesh automatically.
+    Pass ``kpoints_distance`` in ``calculator_parameters`` to let the workchain
+    pick the k-point mesh automatically.
     """
 
     calculator_workchain = AbacusBaseWorkChain
-    kpoints_keyword = ("kpoints",)
 
     @classmethod
     def define(cls, spec):
@@ -52,9 +47,6 @@ class AbacusRelaxLatticeProblem(StaticEvalLatticeProblem):
     - ``structure_keyword``: path to the structure input in the builder
       (defaults to ``["structure"]``).
 
-    The top-level ``kpoints_mesh`` entry of ``calculator_parameters``
-    (e.g. ``[8, 8, 8]``) is turned into a ``KpointsData`` node matched to
-    every generated structure and attached at the ``base.kpoints`` input.
     MPDS-style relax runs also set the top-level ``meta_convergence = False``
     and ``max_meta_convergence_iterations = 1`` entries of
     ``calculator_parameters`` — both are top-level inputs of
@@ -63,4 +55,3 @@ class AbacusRelaxLatticeProblem(StaticEvalLatticeProblem):
     """
 
     calculator_workchain = AbacusRelaxWorkChain
-    kpoints_keyword = ("base", "kpoints")

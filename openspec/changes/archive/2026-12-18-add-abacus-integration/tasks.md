@@ -48,6 +48,4 @@
 
 - [x] 8.1 Move `aiida-abacus` to the optional `abacus` extra; regenerate `uv.lock` (aiida-abacus moves to `provides-extras`, no version churn)
 - [x] 8.2 Guard the ABACUS imports in `workflows/__init__.py`, `workflows/Evaluation/__init__.py`, and `workflows/Optimization/__init__.py` (`try/except ImportError`, conditional `__all__`), so FLEUR/CRYSTAL-only installs keep working; add a subprocess test simulating a missing `aiida_abacus`
-- [x] 8.3 Add the `kpoints_mesh` convention: `StaticEvalLatticeProblem` pops the top-level entry, builds a per-structure `KpointsData`, and attaches it at the evaluator's `kpoints_keyword` (`("kpoints",)` SCF, `("base", "kpoints")` relax); add `StructureCalculator.get_nested`
-- [x] 8.4 Tests: SCF and relax mesh attachment (mesh, offset, cell match with the distorted structure), unset k-points without the entry, exit 493 for evaluators without `kpoints_keyword`, package re-exports
-- [x] 8.5 Docs and examples: optional-extra install note (MPDS deployments must not install it, they use the patched fork), `kpoints_mesh` in README/static-workflows/example, `flat_output` under yascheduler, SCF-convergence caveat, MPDS cross-reference
+- [x] 8.3 Docs and examples: optional-extra install note (MPDS deployments must not install it, they use the patched fork), `flat_output` under yascheduler, SCF-convergence caveat, MPDS cross-reference

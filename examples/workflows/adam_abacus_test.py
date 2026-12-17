@@ -65,12 +65,7 @@ optimizer_parameters = {
                         }
                     },
                 },
-                # Explicit Gamma-centred mesh, as used by the MPDS ABACUS
-                # workflows (mpds-aiida): built into a KpointsData node
-                # matched to every generated structure. Use
-                # `kpoints_distance` instead to let the workchain pick the
-                # mesh automatically.
-                "kpoints_mesh": [8, 8, 8],
+                "kpoints_distance": 0.15,
                 "pseudo_family": "SSSP_1.3_PBE_efficiency",
                 "max_iterations": 5,
                 "clean_workdir": False,
