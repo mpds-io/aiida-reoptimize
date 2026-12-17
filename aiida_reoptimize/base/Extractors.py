@@ -46,6 +46,12 @@ class BasicExtractor:
                         value = extracted.value if hasattr(extracted, "value") else extracted
                 except NotExistent:
                     pass
+                except (AttributeError, KeyError, TypeError):
+                    # The node exists and is reported "ok", but its outputs miss
+                    # the requested key path (e.g. a calculation that finished
+                    # without producing the objective output): keep the
+                    # penalty value instead of crashing the optimizer.
+                    pass
             values.append(value)
         return values
 

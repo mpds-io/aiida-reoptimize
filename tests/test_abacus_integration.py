@@ -198,6 +198,19 @@ class TestAbacusOptimizers(unittest.TestCase):
         self.assertEqual(extractor([{"pk": None, "status": "failed"}]), [extractor.get_penalty()])
         self.assertEqual(extractor.node_extractor(outputs), -15.2)
 
+    def test_extractor_penalizes_missing_output_key(self):
+        """A finished evaluation whose outputs miss the key path yields the penalty.
+
+        E.g. an ABACUS calculation reported "ok" whose ``misc`` lacks
+        ``total_energy`` must not crash the optimizer.
+        """
+        from aiida.orm import Dict as DictNode
+
+        node = DictNode(dict={"something": "else"}).store()
+        extractor = BasicExtractor(node_extractor=output_path_extractor(("misc", "total_energy")))
+
+        self.assertEqual(extractor([{"pk": node.pk, "status": "ok"}]), [extractor.get_penalty()])
+
     def test_pymoo_optimizers_pin_fixed_algorithm(self):
         self.assertEqual(G3PCXAbacusSCFOptimizer.fixed_algorithm_name, "G3PCX")
         self.assertEqual(NRBOAbacusSCFOptimizer.fixed_algorithm_name, "NRBO")
