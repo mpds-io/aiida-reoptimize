@@ -2,6 +2,7 @@ from typing import Any, Callable, Dict, Type
 
 import ase
 from aiida.engine import WorkChain
+from aiida.orm import Str
 
 from aiida_reoptimize.base.Evaluation import (
     EvalWorkChainProblem,
@@ -36,9 +37,17 @@ class OptimizerBuilder:
             the configured evaluator and extractor.
         """
 
+        cell_mode = getattr(getattr(self.evaluator_workchain, "problem_builder", None), "cell_mode", "bravais")
+
         class Optimizer(self.optimizer_workchain):
             evaluator_workchain = self.evaluator_workchain
             extractor = self.extractor
+
+            @classmethod
+            def define(cls, spec):
+                super().define(spec)
+                if "cell_mode" in spec.inputs:
+                    spec.inputs["cell_mode"].default = lambda: Str(cell_mode)
 
         # Make it importable
         # so aiida does not complain about the class not being found
@@ -103,6 +112,7 @@ class OptimizerBuilder:
         calculator_workchain: Type[WorkChain],
         structure_keyword: tuple,
         calculator_parameters: Dict[str, Any] = None,  # ty:ignore[invalid-parameter-default]
+        cell_mode: str = "bravais",
     ) -> StructureCalculator:
         """Create a ``StructureCalculator`` for the given bulk structure.
 
@@ -111,6 +121,7 @@ class OptimizerBuilder:
             calculator_workchain: Calculator WorkChain class to run on each structure.
             structure_keyword: Path to the structure input in the calculator builder.
             calculator_parameters: Additional parameters for the calculator.
+            cell_mode: ``'bravais'`` or ``'unrestricted'`` for six independent cell parameters.
 
         Returns:
             A ``StructureCalculator`` instance ready to generate builders.
@@ -120,6 +131,7 @@ class OptimizerBuilder:
             calculator=calculator_workchain,
             calculator_parameters=calculator_parameters,
             structure_keyword=structure_keyword,
+            cell_mode=cell_mode,
         )
 
     @staticmethod
@@ -182,6 +194,7 @@ class OptimizerBuilder:
         bulk: ase.Atoms,
         structure_keyword: tuple = ("structure",),
         evaluator_base: Type[WorkChain] = EvalWorkChainStructureProblem,
+        cell_mode: str = "bravais",
     ):
         """Build an optimizer for a structure/materials problem.
 
@@ -193,6 +206,7 @@ class OptimizerBuilder:
             bulk: ASE Atoms object representing the reference structure.
             structure_keyword: Path to the structure input in the builder.
             evaluator_base: Base evaluator class (default: ``EvalWorkChainStructureProblem``).
+            cell_mode: ``'unrestricted'`` frees all six cell parameters; default ``'bravais'``.
 
         Returns:
             An ``OptimizerBuilder`` with the assembled evaluator and extractor.
@@ -203,6 +217,7 @@ class OptimizerBuilder:
             calculator_workchain=calculator_workchain,
             structure_keyword=structure_keyword,
             calculator_parameters=calculator_parameters,
+            cell_mode=cell_mode,
         )
 
         evaluator_workchain = cls._make_bulk_evaluator(problem_builder, evaluator=evaluator_base)  # ty:ignore[invalid-argument-type]
@@ -221,6 +236,7 @@ class OptimizerBuilder:
         mpds_query: str,
         structure_keyword: tuple = ("structure",),
         evaluator_base: Type[WorkChain] = EvalWorkChainStructureProblem,
+        cell_mode: str = "bravais",
     ):
         """Build an optimizer from a structure fetched from the MPDS database.
 
@@ -232,6 +248,7 @@ class OptimizerBuilder:
             mpds_query: MPDS query string in ``'Formula/space_group_number'`` format.
             structure_keyword: Path to the structure input in the builder.
             evaluator_base: Base evaluator class (default: ``EvalWorkChainStructureProblem``).
+            cell_mode: ``'unrestricted'`` frees all six cell parameters; default ``'bravais'``.
 
         Returns:
             An ``OptimizerBuilder`` with the assembled evaluator and extractor.
@@ -244,6 +261,7 @@ class OptimizerBuilder:
             calculator_workchain=calculator_workchain,
             structure_keyword=structure_keyword,
             calculator_parameters=calculator_parameters,
+            cell_mode=cell_mode,
         )
 
         evaluator_workchain = cls._make_bulk_evaluator(problem_builder, evaluator=evaluator_base)  # ty:ignore[invalid-argument-type]
