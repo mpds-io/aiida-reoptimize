@@ -1,8 +1,10 @@
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 from aiida import load_profile
 from ase import Atoms
+from ase.cell import Cell
 from ase.lattice import BCT, MCL, ORC
 
 from aiida_reoptimize.structure.dynamic_structure import (
@@ -91,6 +93,75 @@ class TestDynamicStructure(unittest.TestCase):
 
         np.testing.assert_allclose(reference.cell.array, original_cell, atol=1e-12)
         np.testing.assert_allclose(reference.get_positions(), original_positions, atol=1e-12)
+
+    def test_unrestricted_cubic_cell_can_break_all_cell_symmetry(self):
+        reference = Atoms("Fe2", scaled_positions=[[0.1, 0.2, 0.3], [0.5, 0.5, 0.5]], cell=np.eye(3) * 3, pbc=True)
+        reference.set_initial_magnetic_moments([1, -1])
+        with patch.object(Cell, "get_bravais_lattice", side_effect=AssertionError("Symmetry detection is forbidden")):
+            dynamic = DynamicStructure(reference, cell_mode="unrestricted")
+        self.assertEqual(dynamic.parameter_names, ("a", "b", "c", "alpha", "beta", "gamma"))
+        np.testing.assert_allclose(dynamic.initial_parameters(), [3, 3, 3, 90, 90, 90])
+        values = [3.1, 2.9, 3.2, 88, 92, 85]
+        generated = dynamic(values)
+        np.testing.assert_allclose(generated.cell.cellpar(), values)
+        np.testing.assert_allclose(generated.get_scaled_positions(), reference.get_scaled_positions())
+        np.testing.assert_allclose(generated.get_initial_magnetic_moments(), [1, -1])
+        np.testing.assert_allclose(reference.cell.array, np.eye(3) * 3)
+
+    def test_unrestricted_keeps_reference_basis_orientation_and_handedness(self):
+        for reflection in (1, -1):
+            with self.subTest(reflection=reflection):
+                reference = Atoms(
+                    "Mg", scaled_positions=[[0.1, 0.2, 0.3]], cell=Cell.fromcellpar([4, 3, 2, 85, 95, 80]), pbc=True
+                )
+                reference.rotate(37, "z", rotate_cell=True)
+                reference.cell[0] *= reflection
+                dynamic = DynamicStructure(reference, cell_mode="unrestricted")
+                same = dynamic(dynamic.initial_parameters())
+                np.testing.assert_allclose(same.cell.array, reference.cell.array, atol=1e-12)
+                np.testing.assert_allclose(same.positions, reference.positions, atol=1e-12)
+                candidate = dynamic([4.1, 2.9, 2.2, 88, 92, 85])
+                self.assertEqual(candidate.cell.handedness, reference.cell.handedness)
+                self.assertAlmostEqual(np.dot(candidate.cell[0], reference.cell[0]), 4.1 * 4)
+
+    def test_unrestricted_rejects_invalid_candidate_cells(self):
+        dynamic = DynamicStructure(Atoms("Mg", cell=np.eye(3) * 3, pbc=True), cell_mode="unrestricted")
+        for values in (
+            [0, 3, 3, 90, 90, 90],
+            [-1, 3, 3, 90, 90, 90],
+            [np.nan, 3, 3, 90, 90, 90],
+            [3, 3, 3, np.inf, 90, 90],
+            [3, 3, 3, 0, 90, 90],
+            [3, 3, 3, 180, 90, 90],
+            [3, 3, 3, 10, 10, 170],
+            [3, 3, 3, 60, 60, 120],
+            [1e-200, 1e-200, 1e-200, 90, 90, 90],
+        ):
+            with (
+                self.subTest(values=values),
+                self.assertLogs(level="ERROR"),
+                self.assertRaises(StructureGenerationError),
+            ):
+                dynamic(values)
+
+    def test_unrestricted_rejects_wrong_vector_size_and_invalid_reference(self):
+        dynamic = DynamicStructure(Atoms("Mg", cell=np.eye(3) * 3, pbc=True), cell_mode="unrestricted")
+        with self.assertRaisesRegex(ParameterVectorMismatchError, "expected 6 values"):
+            dynamic([3])
+        with self.assertRaisesRegex(ValueError, "non-singular 3D reference"):
+            DynamicStructure(Atoms("Mg", cell=[3, 3, 0]), cell_mode="unrestricted")
+
+    def test_unrestricted_builder_preserves_distortion_and_magnetic_moments(self):
+        reference = Atoms("Fe2", scaled_positions=[[0, 0, 0], [0.5, 0.5, 0.5]], cell=np.eye(3) * 3, pbc=True)
+        reference.set_initial_magnetic_moments([1, -1])
+        calculator = StructureCalculator(reference, CalculatorWithCalcParameters, {}, cell_mode="unrestricted")
+        values = [3.1, 2.9, 3.2, 88, 92, 85]
+        builder = calculator.get_builder(values)
+        generated = builder.structure.get_ase()
+        np.testing.assert_allclose(generated.cell.cellpar(), values)
+        np.testing.assert_allclose(generated.get_scaled_positions(), reference.get_scaled_positions())
+        self.assertEqual([site.kind_name for site in builder.structure.sites], ["Fe1", "Fe2"])
+        self.assertEqual(builder.calc_parameters.get_dict()["atom_magmom_Fe2"]["bmu"], -1)
 
     def test_wrong_vector_length_raises(self):
         dynamic_structure = DynamicStructure(self.atoms_for_lattice(ORC(1.0, 2.0, 3.0)))
