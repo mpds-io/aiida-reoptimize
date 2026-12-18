@@ -8,3 +8,10 @@ __all__ = [
     "FleurRelaxLatticeProblem",
     "FleurSCFLatticeProblem",
 ]
+
+try:  # aiida-abacus is an optional dependency (extra ``abacus``)
+    from .abacus_evaluation import AbacusRelaxLatticeProblem, AbacusSCFLatticeProblem
+except ImportError:  # pragma: no cover - depends on the installed extras
+    pass
+else:
+    __all__ += ["AbacusRelaxLatticeProblem", "AbacusSCFLatticeProblem"]

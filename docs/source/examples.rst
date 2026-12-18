@@ -63,6 +63,10 @@ Pre-registered workchain examples for production use with ``submit()``.
 +------------------------------------------+------------------------------------------------------+
 | ``CDG_fleur_test.py``                   | Conjugate gradient with FLEUR SCF                    |
 +------------------------------------------+------------------------------------------------------+
+| ``adam_abacus_test.py``                  | Adam optimizer with ABACUS SCF                       |
++------------------------------------------+------------------------------------------------------+
+| ``CDG_abacus_test.py``                   | Conjugate gradient with ABACUS SCF                   |
++------------------------------------------+------------------------------------------------------+
 | ``CDG_fleur_mpds.py``                   | Conjugate gradient with FLEUR and MPDS structure     |
 +------------------------------------------+------------------------------------------------------+
 | ``g3pcx_fleur_srtio3_221.py``           | G3PCX optimizer with FLEUR on SrTiO₃                |
@@ -87,4 +91,6 @@ Targeted Examples
 | ``fleur_SrTiO3_140/``                    | FLEUR optimization on SrTiO₃ (space group 140)      |
 +------------------------------------------+------------------------------------------------------+
 | ``fleur_relax/adam.py``                  | FLEUR relax optimization with Adam                   |
++------------------------------------------+------------------------------------------------------+
+| ``abacus_relax/adam.py``                 | ABACUS relax optimization with Adam                  |
 +------------------------------------------+------------------------------------------------------+

@@ -59,3 +59,46 @@ __all__ = [
     "RMSpropFleurRelaxOptimizer",
     "RMSpropFleurSCFOptimizer",
 ]
+
+try:  # aiida-abacus is an optional dependency (extra ``abacus``)
+    from .Evaluation.abacus_evaluation import (
+        AbacusRelaxLatticeProblem,
+        AbacusSCFLatticeProblem,
+    )
+    from .Optimization.Abacus import (
+        AdamAbacusRelaxOptimizer,
+        AdamAbacusSCFOptimizer,
+        BFGSAbacusRelaxOptimizer,
+        BFGSAbacusSCFOptimizer,
+        CDGAbacusRelaxOptimizer,
+        CDGAbacusSCFOptimizer,
+        G3PCXAbacusRelaxOptimizer,
+        G3PCXAbacusSCFOptimizer,
+        NRBOAbacusRelaxOptimizer,
+        NRBOAbacusSCFOptimizer,
+        PyMOOAbacusRelaxOptimizer,
+        PyMOOAbacusSCFOptimizer,
+        RMSpropAbacusRelaxOptimizer,
+        RMSpropAbacusSCFOptimizer,
+    )
+except ImportError:  # pragma: no cover - depends on the installed extras
+    pass
+else:
+    __all__ += [
+        "AbacusRelaxLatticeProblem",
+        "AbacusSCFLatticeProblem",
+        "AdamAbacusRelaxOptimizer",
+        "AdamAbacusSCFOptimizer",
+        "BFGSAbacusRelaxOptimizer",
+        "BFGSAbacusSCFOptimizer",
+        "CDGAbacusRelaxOptimizer",
+        "CDGAbacusSCFOptimizer",
+        "G3PCXAbacusRelaxOptimizer",
+        "G3PCXAbacusSCFOptimizer",
+        "NRBOAbacusRelaxOptimizer",
+        "NRBOAbacusSCFOptimizer",
+        "PyMOOAbacusRelaxOptimizer",
+        "PyMOOAbacusSCFOptimizer",
+        "RMSpropAbacusRelaxOptimizer",
+        "RMSpropAbacusSCFOptimizer",
+    ]

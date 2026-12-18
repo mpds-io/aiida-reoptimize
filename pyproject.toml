@@ -23,7 +23,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Physics",
     "Topic :: Scientific/Engineering :: Information Analysis"
 ]
-keywords = ["aiida", "plugin", "fleur", "crystal"]
+keywords = ["aiida", "plugin", "fleur", "crystal", "abacus"]
 license = "MIT"
 readme = "README.md"
 requires-python = ">=3.10,<3.16"
@@ -36,6 +36,19 @@ dependencies = [
     "ase-fleur @ git+https://github.com/JuDFTteam/ase-fleur",
     "aiida-fleur>=2.0.0",
     "aiida-crystal-dft @ git+https://github.com/tilde-lab/aiida-crystal-dft"
+]
+
+[project.optional-dependencies]
+# ABACUS support is opt-in and sourced from the internal aiida-penteract fork
+# (git@ssh.bitbucket.org:tilde-mi/aiida-penteract.git, tag 0.3.3). The fork
+# keeps the `aiida_abacus` module and the `aiida-abacus` distribution name,
+# adding the MPDS patches (ABACUS 3.11 parsing, `flat_output`, `STRU_FINAL`);
+# installing it requires SSH access to the tilde-mi Bitbucket workspace.
+# aiida-pseudo is listed explicitly: the workchains import aiida_pseudo at
+# module level, but the fork only declares it under its own `aiida` extra.
+abacus = [
+    "aiida-abacus @ git+ssh://git@ssh.bitbucket.org/tilde-mi/aiida-penteract.git@0.3.3",
+    "aiida-pseudo~=1.7.2",
 ]
 
 [project.urls]
@@ -63,9 +76,25 @@ Source = "https://github.com/mpds-io/aiida-reoptimize"
 "reoptimize.PyMOOCrystalOptimizer" = "aiida_reoptimize.workflows.Optimization.Crystal:PyMOOCrystalOptimizer"
 "reoptimize.G3PCXCrystalOptimizer" = "aiida_reoptimize.workflows.Optimization.Crystal:G3PCXCrystalOptimizer"
 "reoptimize.NRBOCrystalOptimizer" = "aiida_reoptimize.workflows.Optimization.Crystal:NRBOCrystalOptimizer"
+"reoptimize.AdamAbacusSCFOptimizer" = "aiida_reoptimize.workflows.Optimization.Abacus:AdamAbacusSCFOptimizer"
+"reoptimize.CDGAbacusSCFOptimizer" = "aiida_reoptimize.workflows.Optimization.Abacus:CDGAbacusSCFOptimizer"
+"reoptimize.RMSpropAbacusSCFOptimizer" = "aiida_reoptimize.workflows.Optimization.Abacus:RMSpropAbacusSCFOptimizer"
+"reoptimize.BFGSAbacusSCFOptimizer" = "aiida_reoptimize.workflows.Optimization.Abacus:BFGSAbacusSCFOptimizer"
+"reoptimize.PyMOOAbacusSCFOptimizer" = "aiida_reoptimize.workflows.Optimization.Abacus:PyMOOAbacusSCFOptimizer"
+"reoptimize.G3PCXAbacusSCFOptimizer" = "aiida_reoptimize.workflows.Optimization.Abacus:G3PCXAbacusSCFOptimizer"
+"reoptimize.NRBOAbacusSCFOptimizer" = "aiida_reoptimize.workflows.Optimization.Abacus:NRBOAbacusSCFOptimizer"
+"reoptimize.AdamAbacusRelaxOptimizer" = "aiida_reoptimize.workflows.Optimization.Abacus:AdamAbacusRelaxOptimizer"
+"reoptimize.CDGAbacusRelaxOptimizer" = "aiida_reoptimize.workflows.Optimization.Abacus:CDGAbacusRelaxOptimizer"
+"reoptimize.RMSpropAbacusRelaxOptimizer" = "aiida_reoptimize.workflows.Optimization.Abacus:RMSpropAbacusRelaxOptimizer"
+"reoptimize.BFGSAbacusRelaxOptimizer" = "aiida_reoptimize.workflows.Optimization.Abacus:BFGSAbacusRelaxOptimizer"
+"reoptimize.PyMOOAbacusRelaxOptimizer" = "aiida_reoptimize.workflows.Optimization.Abacus:PyMOOAbacusRelaxOptimizer"
+"reoptimize.G3PCXAbacusRelaxOptimizer" = "aiida_reoptimize.workflows.Optimization.Abacus:G3PCXAbacusRelaxOptimizer"
+"reoptimize.NRBOAbacusRelaxOptimizer" = "aiida_reoptimize.workflows.Optimization.Abacus:NRBOAbacusRelaxOptimizer"
 "reoptimize.FleurSCFLatticeProblem" = "aiida_reoptimize.workflows.Evaluation.fleur_evaluators:FleurSCFLatticeProblem"
 "reoptimize.FleurRelaxLatticeProblem" = "aiida_reoptimize.workflows.Evaluation.fleur_evaluators:FleurRelaxLatticeProblem"
 "reoptimize.CrystalLatticeProblem" = "aiida_reoptimize.workflows.Evaluation.crystal_evaluation:CrystalLatticeProblem"
+"reoptimize.AbacusSCFLatticeProblem" = "aiida_reoptimize.workflows.Evaluation.abacus_evaluation:AbacusSCFLatticeProblem"
+"reoptimize.AbacusRelaxLatticeProblem" = "aiida_reoptimize.workflows.Evaluation.abacus_evaluation:AbacusRelaxLatticeProblem"
 
 [dependency-groups]
 dev = [
