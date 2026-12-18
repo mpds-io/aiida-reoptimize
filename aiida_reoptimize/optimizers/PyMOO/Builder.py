@@ -91,7 +91,6 @@ class AlgorithmBuilder:
         "NRBO": ["pop_size", "sampling", "deciding_factor", "max_iteration", "repair"],
     }
 
-    # TODO add cmaes
     ALGORITHMS = {
         "DE": DE,
         "ES": ES,
