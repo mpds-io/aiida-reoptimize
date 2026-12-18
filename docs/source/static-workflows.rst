@@ -40,12 +40,11 @@ and share the same inputs:
 - ``structure`` (``StructureData``): the source crystal structure
 - ``targets`` (``List``): list of lattice parameter perturbations to evaluate
 - ``calculator_parameters`` (``Dict``): inputs forwarded to the calculator workchain
-- ``structure_keyword`` (``List``, optional): path to the structure input in the builder
+- ``structure_keyword`` (``List``, optional): path to the structure input in the builder (defaults to ``["structure"]``)
 
-The ``structure_keyword`` default depends on the calculator: top-level
-``["structure"]`` for most workchains, but ``["abacus", "structure"]`` for
-``AbacusSCFLatticeProblem`` because ``AbacusBaseWorkChain`` exposes its
-calculation inputs in the ``abacus`` namespace.
+For ``AbacusSCFLatticeProblem`` the default is ``["abacus", "structure"]``
+instead, because ``AbacusBaseWorkChain`` exposes its calculation inputs in
+the ``abacus`` namespace.
 
 Codes are supplied through the ``codes`` mapping of ``calculator_parameters``
 and may use dotted paths to address nested calculator namespaces, e.g.
@@ -94,23 +93,23 @@ Optimization WorkChains
 Thirty-five static optimizer workchains are available, combining 7 algorithms with
 5 evaluator types:
 
-+------------------+-----------------------------+------------------------------+
-| Algorithm        | CRYSTAL                     | FLEUR SCF                    |
-+==================+=============================+==============================+
-| Adam             | ``AdamCrystalOptimizer``    | ``AdamFleurSCFOptimizer``    |
-+------------------+-----------------------------+------------------------------+
-| CDG              | ``CDGCrystalOptimizer``     | ``CDGFleurSCFOptimizer``     |
-+------------------+-----------------------------+------------------------------+
-| RMSprop          | ``RMSpropCrystalOptimizer`` | ``RMSpropFleurSCFOptimizer`` |
-+------------------+-----------------------------+------------------------------+
-| BFGS             | ``BFGSCrystalOptimizer``    | ``BFGSFleurSCFOptimizer``    |
-+------------------+-----------------------------+------------------------------+
-| PyMOO            | ``PyMOOCrystalOptimizer``   | ``PyMOOFleurSCFOptimizer``   |
-+------------------+-----------------------------+------------------------------+
-| G3PCX            | ``G3PCXCrystalOptimizer``   | ``G3PCXFleurSCFOptimizer``   |
-+------------------+-----------------------------+------------------------------+
-| NRBO             | ``NRBOCrystalOptimizer``    | ``NRBOFleurSCFOptimizer``    |
-+------------------+-----------------------------+------------------------------+
++------------------+---------------------------+---------------------------+
+| Algorithm        | CRYSTAL                   | FLEUR SCF                 |
++==================+===========================+===========================+
+| Adam             | ``AdamCrystalOptimizer``  | ``AdamFleurSCFOptimizer`` |
++------------------+---------------------------+---------------------------+
+| CDG              | ``CDGCrystalOptimizer``   | ``CDGFleurSCFOptimizer``  |
++------------------+---------------------------+---------------------------+
+| RMSprop          | ``RMSpropCrystalOptimizer``| ``RMSpropFleurSCFOptimizer``
++------------------+---------------------------+---------------------------+
+| BFGS             | ``BFGSCrystalOptimizer``  | ``BFGSFleurSCFOptimizer`` |
++------------------+---------------------------+---------------------------+
+| PyMOO            | ``PyMOOCrystalOptimizer`` | ``PyMOOFleurSCFOptimizer``|
++------------------+---------------------------+---------------------------+
+| G3PCX            | ``G3PCXCrystalOptimizer`` | ``G3PCXFleurSCFOptimizer``|
++------------------+---------------------------+---------------------------+
+| NRBO             | ``NRBOCrystalOptimizer``  | ``NRBOFleurSCFOptimizer`` |
++------------------+---------------------------+---------------------------+
 
 (The same 7 algorithms are also available for FLEUR relax, e.g.
 ``AdamFleurRelaxOptimizer``, and for ABACUS SCF and ABACUS relax, e.g.
