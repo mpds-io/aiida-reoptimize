@@ -19,11 +19,10 @@ cd aiida-reoptimize
 pip install .
 ```
 
-ABACUS support is opt-in: install it with `pip install .[abacus]`.
-MPDS deployments should not install the extra: they provide their own patched
-`aiida-abacus` fork (see `deploy/requirements-abacus.txt` in
-[mpds-aiida](https://github.com/mpds-io/mpds-aiida)), which supplies the same
-`aiida_abacus` module.
+ABACUS support is opt-in: install it with `pip install .[abacus]`. The extra
+installs the internal `aiida-penteract` fork (SSH access to the `tilde-mi`
+Bitbucket workspace required), which supplies the same `aiida_abacus` module
+plus the MPDS patches.
 
 Note dynamic vs. static workflows:
 

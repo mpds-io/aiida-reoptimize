@@ -2,7 +2,7 @@
 
 ## Purpose
 
-ABACUS as a supported simulation engine for static lattice optimization: evaluator and optimizer workchains bound to the `aiida-abacus` plugin, shipped as the optional `abacus` extra so FLEUR/CRYSTAL-only installations keep working.
+ABACUS as a supported simulation engine for static lattice optimization: evaluator and optimizer workchains bound to the internal `aiida-penteract` fork (providing the `aiida_abacus` module), shipped as the optional `abacus` extra so FLEUR/CRYSTAL-only installations keep working.
 
 ## Requirements
 
@@ -18,14 +18,14 @@ The package SHALL provide static evaluator workchains `AbacusSCFLatticeProblem` 
 - **THEN** the generated structure is placed at the top-level `structure` port of the `AbacusRelaxWorkChain` builder and the code is placed at `base.abacus.code`
 
 ### Requirement: Optional ABACUS dependency
-The package SHALL ship `aiida-abacus` as the optional `abacus` extra instead of a hard dependency, and the ABACUS imports of the `aiida_reoptimize.workflows` package SHALL be guarded so that importing the package succeeds when no `aiida_abacus` module is installed, while the FLEUR and CRYSTAL workchains remain importable.
+The package SHALL ship the internal `aiida-penteract` fork (providing the `aiida_abacus` module under the `aiida-abacus` distribution name) as the optional `abacus` extra instead of a hard dependency, and the ABACUS imports of the `aiida_reoptimize.workflows` package SHALL be guarded so that importing the package succeeds when no `aiida_abacus` module is installed, while the FLEUR and CRYSTAL workchains remain importable.
 
 #### Scenario: FLEUR/CRYSTAL-only installation
 - **WHEN** the package is installed without the `abacus` extra and without any `aiida_abacus` provider
 - **THEN** `aiida_reoptimize.workflows` imports successfully, its `__all__` contains no ABACUS names, and the FLEUR/CRYSTAL entry points resolve
 
-#### Scenario: MPDS deployment with the patched fork
-- **WHEN** an installation provides `aiida_abacus` through a patched fork (e.g. the internal aiida-penteract repo pinned by mpds-aiida)
+#### Scenario: Installation with the patched fork
+- **WHEN** the `abacus` extra is installed (or `aiida_abacus` is otherwise provided by the `aiida-penteract` fork)
 - **THEN** the ABACUS evaluators and optimizers import against the fork, and no second `aiida_abacus` is pulled in by aiida-reoptimize
 
 ### Requirement: ABACUS static optimizers

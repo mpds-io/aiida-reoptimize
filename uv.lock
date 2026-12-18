@@ -25,19 +25,13 @@ wheels = [
 
 [[package]]
 name = "aiida-abacus"
-version = "0.3.1"
-source = { registry = "https://pypi.org/simple" }
+version = "0.3.3"
+source = { git = "ssh://git@ssh.bitbucket.org/tilde-mi/aiida-penteract.git?rev=0.3.3#73be640846ffa4a2ad7b31a63df7a54e35afdb37" }
 dependencies = [
-    { name = "aiida-core" },
-    { name = "aiida-pseudo" },
     { name = "ase" },
     { name = "pydantic" },
     { name = "tqdm" },
     { name = "voluptuous" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/69/67/659e337389cbb3290e3256fb0f7334a61f5d9717080c0333025af1673bc3/aiida_abacus-0.3.1.tar.gz", hash = "sha256:3077787791a0c844fa3f0fa0d52ce1dcd3b3a058a6babb6d42a3d97445cf5b74", size = 309595, upload-time = "2025-10-15T14:31:52.608Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/5f/ac/b6f2ded80656c6113a4d325a19b5f34d853dac2261546583962ec7be07bd/aiida_abacus-0.3.1-py3-none-any.whl", hash = "sha256:ba45adf3d59d3462c7673e7bbd924bf8abed4b92c6b200f941c24c357069ae26", size = 49210, upload-time = "2025-10-15T14:31:50.714Z" },
 ]
 
 [[package]]
@@ -167,6 +161,7 @@ dependencies = [
 [package.optional-dependencies]
 abacus = [
     { name = "aiida-abacus" },
+    { name = "aiida-pseudo" },
 ]
 
 [package.dev-dependencies]
@@ -181,10 +176,11 @@ docs = [
 
 [package.metadata]
 requires-dist = [
-    { name = "aiida-abacus", marker = "extra == 'abacus'", specifier = ">=0.3.1,<0.4" },
+    { name = "aiida-abacus", marker = "extra == 'abacus'", git = "ssh://git@ssh.bitbucket.org/tilde-mi/aiida-penteract.git?rev=0.3.3" },
     { name = "aiida-core", specifier = ">=2.5,<3" },
     { name = "aiida-crystal-dft", git = "https://github.com/tilde-lab/aiida-crystal-dft" },
     { name = "aiida-fleur", specifier = ">=2.0.0" },
+    { name = "aiida-pseudo", marker = "extra == 'abacus'", specifier = "~=1.7.2" },
     { name = "ase" },
     { name = "ase-fleur", git = "https://github.com/JuDFTteam/ase-fleur" },
     { name = "mpds-client" },

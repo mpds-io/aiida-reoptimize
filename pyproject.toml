@@ -39,12 +39,16 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# ABACUS support is opt-in: MPDS deployments provide their own patched
-# `aiida_abacus` (the internal aiida-penteract fork pinned by
-# mpds-aiida's deploy/requirements-abacus.txt), and installing the PyPI
-# package alongside it would shadow the fork.
+# ABACUS support is opt-in and sourced from the internal aiida-penteract fork
+# (git@ssh.bitbucket.org:tilde-mi/aiida-penteract.git, tag 0.3.3). The fork
+# keeps the `aiida_abacus` module and the `aiida-abacus` distribution name,
+# adding the MPDS patches (ABACUS 3.11 parsing, `flat_output`, `STRU_FINAL`);
+# installing it requires SSH access to the tilde-mi Bitbucket workspace.
+# aiida-pseudo is listed explicitly: the workchains import aiida_pseudo at
+# module level, but the fork only declares it under its own `aiida` extra.
 abacus = [
-    "aiida-abacus>=0.3.1,<0.4",
+    "aiida-abacus @ git+ssh://git@ssh.bitbucket.org/tilde-mi/aiida-penteract.git@0.3.3",
+    "aiida-pseudo~=1.7.2",
 ]
 
 [project.urls]

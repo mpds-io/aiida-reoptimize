@@ -54,12 +54,10 @@ and may use dotted paths to address nested calculator namespaces, e.g.
 
 ABACUS-specific notes:
 
-- ``aiida-abacus`` is an optional dependency: install it with
-  ``pip install .[abacus]``. MPDS deployments must **not** install the extra:
-  they provide their own patched ``aiida_abacus`` (the internal fork pinned by
-  `mpds-aiida <https://github.com/mpds-io/mpds-aiida>`__ in
-  ``deploy/requirements-abacus.txt``), and installing the PyPI package
-  alongside it would shadow the fork.
+- ABACUS support is opt-in: the ``abacus`` extra installs the internal
+  ``aiida-penteract`` fork, which supplies the same ``aiida_abacus`` module
+  plus the MPDS patches; installing it requires SSH access to the
+  ``tilde-mi`` Bitbucket workspace.
 - ``pseudo_family`` selects an ``aiida-pseudo`` family (or ABACUS orbital
   family); the pseudopotentials and, if unspecified, the wavefunction cutoff
   are then resolved automatically by the workchain.
@@ -96,23 +94,23 @@ Optimization WorkChains
 Thirty-five static optimizer workchains are available, combining 7 algorithms with
 5 evaluator types:
 
-+------------------+---------------------------+---------------------------+
-| Algorithm        | CRYSTAL                   | FLEUR SCF                 |
-+==================+===========================+===========================+
-| Adam             | ``AdamCrystalOptimizer``  | ``AdamFleurSCFOptimizer`` |
-+------------------+---------------------------+---------------------------+
-| CDG              | ``CDGCrystalOptimizer``   | ``CDGFleurSCFOptimizer``  |
-+------------------+---------------------------+---------------------------+
-| RMSprop          | ``RMSpropCrystalOptimizer``| ``RMSpropFleurSCFOptimizer``
-+------------------+---------------------------+---------------------------+
-| BFGS             | ``BFGSCrystalOptimizer``  | ``BFGSFleurSCFOptimizer`` |
-+------------------+---------------------------+---------------------------+
-| PyMOO            | ``PyMOOCrystalOptimizer`` | ``PyMOOFleurSCFOptimizer``|
-+------------------+---------------------------+---------------------------+
-| G3PCX            | ``G3PCXCrystalOptimizer`` | ``G3PCXFleurSCFOptimizer``|
-+------------------+---------------------------+---------------------------+
-| NRBO             | ``NRBOCrystalOptimizer``  | ``NRBOFleurSCFOptimizer`` |
-+------------------+---------------------------+---------------------------+
++------------------+-----------------------------+------------------------------+
+| Algorithm        | CRYSTAL                     | FLEUR SCF                    |
++==================+=============================+==============================+
+| Adam             | ``AdamCrystalOptimizer``    | ``AdamFleurSCFOptimizer``    |
++------------------+-----------------------------+------------------------------+
+| CDG              | ``CDGCrystalOptimizer``     | ``CDGFleurSCFOptimizer``     |
++------------------+-----------------------------+------------------------------+
+| RMSprop          | ``RMSpropCrystalOptimizer`` | ``RMSpropFleurSCFOptimizer`` |
++------------------+-----------------------------+------------------------------+
+| BFGS             | ``BFGSCrystalOptimizer``    | ``BFGSFleurSCFOptimizer``    |
++------------------+-----------------------------+------------------------------+
+| PyMOO            | ``PyMOOCrystalOptimizer``   | ``PyMOOFleurSCFOptimizer``   |
++------------------+-----------------------------+------------------------------+
+| G3PCX            | ``G3PCXCrystalOptimizer``   | ``G3PCXFleurSCFOptimizer``   |
++------------------+-----------------------------+------------------------------+
+| NRBO             | ``NRBOCrystalOptimizer``    | ``NRBOFleurSCFOptimizer``    |
++------------------+-----------------------------+------------------------------+
 
 (The same 7 algorithms are also available for FLEUR relax, e.g.
 ``AdamFleurRelaxOptimizer``, and for ABACUS SCF and ABACUS relax, e.g.
@@ -138,7 +136,7 @@ Submitting a Static Optimizer
    )
 
 Submitting a Static ABACUS Optimizer
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: python
 
