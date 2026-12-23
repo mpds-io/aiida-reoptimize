@@ -183,3 +183,4 @@ node_modules
 opencode.json
 package-lock.json
 package.json
+config.yaml

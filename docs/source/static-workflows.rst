@@ -18,15 +18,15 @@ Three static evaluators are shipped with the package:
    * - Class
      - Calculator
      - Entry point
-   * - ``CrystalLatticeProblem``
+   * - ``crystal.LatticeProblem``
      - ``BaseCrystalWorkChain``
-     - ``reoptimize.CrystalLatticeProblem``
-   * - ``FleurSCFLatticeProblem``
+     - ``reoptimize.crystal.LatticeProblem``
+   * - ``fleur.SCFLatticeProblem``
      - ``FleurScfWorkChain``
-     - ``reoptimize.FleurSCFLatticeProblem``
-   * - ``FleurRelaxLatticeProblem``
+     - ``reoptimize.fleur.SCFLatticeProblem``
+   * - ``fleur.RelaxLatticeProblem``
      - ``FleurRelaxWorkChain``
-     - ``reoptimize.FleurRelaxLatticeProblem``
+     - ``reoptimize.fleur.RelaxLatticeProblem``
 
 All three inherit from :class:`~aiida_reoptimize.base.Evaluation.StaticEvalLatticeProblem`
 and share the same inputs:
@@ -39,29 +39,27 @@ and share the same inputs:
 Optimization WorkChains
 ------------------------
 
-Twenty-one static optimizer workchains are available, combining 7 algorithms with
-3 evaluator types:
+Seven optimizer facades are available, one per algorithm. Each facade is bound to an
+engine at submission time through the required ``engine`` input, using one of the
+registered keys: ``crystal``, ``fleur-scf``, ``fleur-relax``.
 
-+------------------+---------------------------+---------------------------+
-| Algorithm        | CRYSTAL                   | FLEUR SCF                 |
-+==================+===========================+===========================+
-| Adam             | ``AdamCrystalOptimizer``  | ``AdamFleurSCFOptimizer`` |
-+------------------+---------------------------+---------------------------+
-| CDG              | ``CDGCrystalOptimizer``   | ``CDGFleurSCFOptimizer``  |
-+------------------+---------------------------+---------------------------+
-| RMSprop          | ``RMSpropCrystalOptimizer``| ``RMSpropFleurSCFOptimizer``
-+------------------+---------------------------+---------------------------+
-| BFGS             | ``BFGSCrystalOptimizer``  | ``BFGSFleurSCFOptimizer`` |
-+------------------+---------------------------+---------------------------+
-| PyMOO            | ``PyMOOCrystalOptimizer`` | ``PyMOOFleurSCFOptimizer``|
-+------------------+---------------------------+---------------------------+
-| G3PCX            | ``G3PCXCrystalOptimizer`` | ``G3PCXFleurSCFOptimizer``|
-+------------------+---------------------------+---------------------------+
-| NRBO             | ``NRBOCrystalOptimizer``  | ``NRBOFleurSCFOptimizer`` |
-+------------------+---------------------------+---------------------------+
-
-(The same 7 algorithms are also available for FLEUR relax, e.g.
-``AdamFleurRelaxOptimizer``.)
++-----------+--------------------------------+
+| Algorithm | Class                          |
++===========+================================+
+| Adam      | ``optimizers.AdamOptimizer``   |
++-----------+--------------------------------+
+| CDG       | ``optimizers.CDGOptimizer``    |
++-----------+--------------------------------+
+| RMSprop   | ``optimizers.RMSpropOptimizer``|
++-----------+--------------------------------+
+| BFGS      | ``optimizers.BFGSOptimizer``   |
++-----------+--------------------------------+
+| PyMOO     | ``optimizers.PyMOOOptimizer``  |
++-----------+--------------------------------+
+| G3PCX     | ``optimizers.G3PCXOptimizer``  |
++-----------+--------------------------------+
+| NRBO      | ``optimizers.NRBOOptimizer``   |
++-----------+--------------------------------+
 
 Submitting a Static Optimizer
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -69,11 +67,12 @@ Submitting a Static Optimizer
 .. code-block:: python
 
    from aiida.engine import submit
-   from aiida.orm import Dict, Int, StructureData
-   from aiida_reoptimize.workflows import BFGSFleurSCFOptimizer
+   from aiida.orm import Dict, Int, Str, StructureData
+   from aiida_reoptimize.workflows import optimizers
 
    result = submit(
-       BFGSFleurSCFOptimizer,
+       optimizers.BFGSOptimizer,
+       engine=Str("fleur-scf"),
        parameters=Dict({
            "algorithm_settings": {...},
            "calculator_parameters": {...},
@@ -83,32 +82,28 @@ Submitting a Static Optimizer
    )
 
 Adding Custom Static Workflows
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Create a custom evaluator and bind optimizers to it:
+Register the evaluator in the engine registry, and every optimizer facade becomes
+available for it:
 
 .. code-block:: python
 
    from aiida_reoptimize.base.Evaluation import StaticEvalLatticeProblem
-   from aiida_reoptimize.workflows.Optimization._common import (
-       AdamOptimizer,
-       StaticOptimizerBinding,
-   )
+   from aiida_reoptimize.workflows.registry import ENGINES
 
    class MyLatticeProblem(StaticEvalLatticeProblem):
        calculator_workchain = MyCalculatorWorkChain
 
-   class BaseMyOptimizer(StaticOptimizerBinding):
-       evaluator_workchain = MyLatticeProblem
-       extractor_path = ("output_parameters", "energy")
+   ENGINES["my-engine"] = (
+       "my_module",
+       "MyLatticeProblem",
+       ("output_parameters", "energy"),
+   )
 
-   class AdamMyOptimizer(BaseMyOptimizer, AdamOptimizer):
-       pass
-
-Then register the entry points in ``pyproject.toml``:
+Then register the evaluator entry point in ``pyproject.toml``:
 
 .. code-block:: toml
 
    [project.entry-points."aiida.workflows"]
    "reoptimize.MyLatticeProblem" = "my_module:MyLatticeProblem"
-   "reoptimize.AdamMyOptimizer" = "my_module:AdamMyOptimizer"

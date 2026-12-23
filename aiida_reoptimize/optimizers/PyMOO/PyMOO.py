@@ -30,7 +30,6 @@ class _PyMOO_Base(_OptimizerBase):
     @classmethod
     def define(cls, spec):
         """Define the inputs and outputs of the WorkChain."""
-        assert cls.evaluator_workchain is not None, "evaluator must be set"
         super().define(spec)
         spec.input("algorithm_name", valid_type=Str, help="Algorithm name.")
         spec.input(

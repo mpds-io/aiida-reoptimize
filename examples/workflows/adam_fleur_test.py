@@ -1,11 +1,9 @@
 from aiida import load_profile
 from aiida.engine import submit
-from aiida.orm import Dict, Int, List, StructureData
+from aiida.orm import Dict, Int, List, Str, StructureData
 from ase.spacegroup import crystal
 
-from aiida_reoptimize.workflows.Optimization.FleurSCF import (
-    AdamFleurSCFOptimizer,
-)
+from aiida_reoptimize.workflows.optimizers import AdamOptimizer
 
 load_profile()
 
@@ -21,6 +19,7 @@ atoms = crystal(
 )
 
 optimizer_parameters = {
+    "engine": Str("fleur-scf"),
     "itmax": Int(100),
     "structure": StructureData(ase=atoms),
     "parameters": Dict(
@@ -51,5 +50,5 @@ optimizer_parameters = {
     ),
 }
 
-results = submit(AdamFleurSCFOptimizer, **optimizer_parameters)
-print(f"Submitted AdamFleurSCFOptimizer: {results.pk}")
+results = submit(AdamOptimizer, **optimizer_parameters)
+print(f"Submitted AdamOptimizer: {results.pk}")

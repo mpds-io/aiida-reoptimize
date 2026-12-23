@@ -33,13 +33,17 @@ Currently available static workflows require to specify the crystal structure as
 The package ships importable static AiiDA workchains under [aiida_reoptimize/workflows](aiida_reoptimize/workflows). They are suitable for `submit` and for daemon execution.
 
 - Evaluation workchains:
-  - `aiida_reoptimize.CrystalLatticeProblem`: evaluate lattice distortions with `BaseCrystalWorkChain`
-  - `aiida_reoptimize.FleurSCFLatticeProblem`: evaluate lattice distortions with `FleurScfWorkChain`
-  - `aiida_reoptimize.FleurRelaxLatticeProblem`: evaluate lattice distortions with `FleurRelaxWorkChain`
-- Optimization workchains:
-  - CRYSTAL: `AdamCrystalOptimizer`, `CDGCrystalOptimizer`, `RMSpropCrystalOptimizer`, `BFGSCrystalOptimizer`, `PyMOOCrystalOptimizer`, `G3PCXCrystalOptimizer`, `NRBOCrystalOptimizer`
-  - FLEUR SCF: `AdamFleurSCFOptimizer`, `CDGFleurSCFOptimizer`, `RMSpropFleurSCFOptimizer`, `BFGSFleurSCFOptimizer`, `PyMOOFleurSCFOptimizer`, `G3PCXFleurSCFOptimizer`, `NRBOFleurSCFOptimizer`
-  - FLEUR relax: `AdamFleurRelaxOptimizer`, `CDGFleurRelaxOptimizer`, `RMSpropFleurRelaxOptimizer`, `BFGSFleurRelaxOptimizer`, `PyMOOFleurRelaxOptimizer`, `G3PCXFleurRelaxOptimizer`, `NRBOFleurRelaxOptimizer`
+  - `aiida_reoptimize.workflows.crystal.LatticeProblem`: evaluate lattice distortions with `BaseCrystalWorkChain`
+  - `aiida_reoptimize.workflows.fleur.SCFLatticeProblem`: evaluate lattice distortions with `FleurScfWorkChain`
+  - `aiida_reoptimize.workflows.fleur.RelaxLatticeProblem`: evaluate lattice distortions with `FleurRelaxWorkChain`
+- Optimization workchains, one per algorithm, bound to an engine at submission via the `engine` input (`crystal`, `fleur-scf`, `fleur-relax`):
+  - `aiida_reoptimize.workflows.optimizers.AdamOptimizer`
+  - `aiida_reoptimize.workflows.optimizers.CDGOptimizer`
+  - `aiida_reoptimize.workflows.optimizers.RMSpropOptimizer`
+  - `aiida_reoptimize.workflows.optimizers.BFGSOptimizer`
+  - `aiida_reoptimize.workflows.optimizers.PyMOOOptimizer`
+  - `aiida_reoptimize.workflows.optimizers.G3PCXOptimizer`
+  - `aiida_reoptimize.workflows.optimizers.NRBOOptimizer`
 
 Static lattice evaluators share the same core inputs:
 
@@ -50,14 +54,12 @@ Static lattice evaluators share the same core inputs:
 
 ### How To Add A Custom Static Workflow
 
-Minimal pattern for adding your own static evaluator and optimizer while keeping compatibility with `submit` and AiiDA entry points.
+Minimal pattern for adding your own static evaluator: register it in the engine
+registry, and every optimizer facade becomes available for it.
 
 ```python
 from aiida_reoptimize.base.Evaluation import StaticEvalLatticeProblem
-from aiida_reoptimize.workflows.Optimization._common import (
-  AdamOptimizer,
-  StaticOptimizerBinding,
-)
+from aiida_reoptimize.workflows.registry import ENGINES
 
 
 class MyLatticeProblem(StaticEvalLatticeProblem):
@@ -65,22 +67,16 @@ class MyLatticeProblem(StaticEvalLatticeProblem):
   calculator_workchain = MyCalculatorWorkChain
 
 
-class BaseMyOptimizer(StaticOptimizerBinding):
-  evaluator_workchain = MyLatticeProblem
-  # Path inside node.outputs used as objective value.
-  extractor_path = ("output_parameters", "energy")
-
-
-class AdamMyOptimizer(BaseMyOptimizer, AdamOptimizer):
-  pass
+# Any importable module path, the evaluator class, and the path inside
+# node.outputs used as objective value.
+ENGINES["my-engine"] = ("my_module", "MyLatticeProblem", ("output_parameters", "energy"))
 ```
 
-Then register your classes in `pyproject.toml` under `project.entry-points."aiida.workflows"`.
+Then register the evaluator in `pyproject.toml` under `project.entry-points."aiida.workflows"`.
 
 ```toml
 [project.entry-points."aiida.workflows"]
-"aiida_reoptimize.MyLatticeProblem" = "your_module:MyLatticeProblem"
-"aiida_reoptimize.AdamMyOptimizer" = "your_module:AdamMyOptimizer"
+"aiida_reoptimize.MyLatticeProblem" = "my_module:MyLatticeProblem"
 ```
 
 

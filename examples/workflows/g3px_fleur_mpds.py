@@ -2,12 +2,10 @@ import sys
 
 from aiida import load_profile
 from aiida.engine import submit
-from aiida.orm import Dict, Int, StructureData
+from aiida.orm import Dict, Int, Str, StructureData
 
 from aiida_reoptimize.structure.MPDS_structure import get_geometry_MPDS
-from aiida_reoptimize.workflows.Optimization.FleurSCF import (
-    G3PCXFleurSCFOptimizer,
-)
+from aiida_reoptimize.workflows.optimizers import G3PCXOptimizer
 
 load_profile()
 
@@ -27,6 +25,7 @@ sgs = int(sgs)
 atoms = get_geometry_MPDS(({"formulae": formula, "sgs": sgs}))
 
 optimizer_parameters = {
+    "engine": Str("fleur-scf"),
     "itmax": Int(100),
     "structure": StructureData(ase=atoms),
     "parameters": Dict(
@@ -58,5 +57,5 @@ optimizer_parameters = {
     ),
 }
 
-result = submit(G3PCXFleurSCFOptimizer, **optimizer_parameters)
-print(f"Submitted G3PCXFleurSCFOptimizer: {result.pk}")
+result = submit(G3PCXOptimizer, **optimizer_parameters)
+print(f"Submitted G3PCXOptimizer: {result.pk}")

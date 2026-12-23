@@ -21,9 +21,6 @@ class _OptimizerBase(WorkChain):
 
     @classmethod
     def define(cls, spec):
-        assert cls.evaluator_workchain is not None, "evaluator must be set"  # noqa: E501
-        assert cls.extractor is not None, "extractor must be set"
-
         super().define(spec)
         spec.input("parameters", valid_type=Dict, help="Optimization parameters.")
         spec.input(

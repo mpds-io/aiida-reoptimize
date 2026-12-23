@@ -2,105 +2,53 @@ Workflows
 =========
 
 Evaluation
------------
+----------
 
-.. autoclass:: aiida_reoptimize.workflows.Evaluation.crystal_evaluation.CrystalLatticeProblem
+.. autoclass:: aiida_reoptimize.workflows.crystal.evaluators.LatticeProblem
    :members:
 
-.. autoclass:: aiida_reoptimize.workflows.Evaluation.fleur_evaluators.FleurSCFLatticeProblem
+.. autoclass:: aiida_reoptimize.workflows.fleur.evaluators.SCFLatticeProblem
    :members:
 
-.. autoclass:: aiida_reoptimize.workflows.Evaluation.fleur_evaluators.FleurRelaxLatticeProblem
+.. autoclass:: aiida_reoptimize.workflows.fleur.evaluators.RelaxLatticeProblem
    :members:
+
+Registry
+--------
+
+.. autofunction:: aiida_reoptimize.workflows.registry.bind_engine
 
 Common Helpers
----------------
+--------------
 
-.. autofunction:: aiida_reoptimize.workflows.Optimization._common.output_path_extractor
+.. autofunction:: aiida_reoptimize.workflows._common.output_path_extractor
 
-.. autoclass:: aiida_reoptimize.workflows.Optimization._common.StaticOptimizerBinding
+.. autoclass:: aiida_reoptimize.workflows._common.EngineFacade
    :members:
 
-.. autoclass:: aiida_reoptimize.workflows.Optimization._common.FixedPyMOOAlgorithmMixin
+.. autoclass:: aiida_reoptimize.workflows._common.FixedPyMOOAlgorithmMixin
    :members:
 
-CRYSTAL Optimizers
--------------------
+Optimizers
+----------
 
-.. autoclass:: aiida_reoptimize.workflows.Optimization.Crystal.BaseCrystalOptimizer
+.. autoclass:: aiida_reoptimize.workflows.optimizers.AdamOptimizer
    :members:
 
-.. autoclass:: aiida_reoptimize.workflows.Optimization.Crystal.AdamCrystalOptimizer
+.. autoclass:: aiida_reoptimize.workflows.optimizers.CDGOptimizer
    :members:
 
-.. autoclass:: aiida_reoptimize.workflows.Optimization.Crystal.CDGCrystalOptimizer
+.. autoclass:: aiida_reoptimize.workflows.optimizers.RMSpropOptimizer
    :members:
 
-.. autoclass:: aiida_reoptimize.workflows.Optimization.Crystal.RMSpropCrystalOptimizer
+.. autoclass:: aiida_reoptimize.workflows.optimizers.BFGSOptimizer
    :members:
 
-.. autoclass:: aiida_reoptimize.workflows.Optimization.Crystal.BFGSCrystalOptimizer
+.. autoclass:: aiida_reoptimize.workflows.optimizers.PyMOOOptimizer
    :members:
 
-.. autoclass:: aiida_reoptimize.workflows.Optimization.Crystal.PyMOOCrystalOptimizer
+.. autoclass:: aiida_reoptimize.workflows.optimizers.G3PCXOptimizer
    :members:
 
-.. autoclass:: aiida_reoptimize.workflows.Optimization.Crystal.G3PCXCrystalOptimizer
-   :members:
-
-.. autoclass:: aiida_reoptimize.workflows.Optimization.Crystal.NRBOCrystalOptimizer
-   :members:
-
-FLEUR SCF Optimizers
----------------------
-
-.. autoclass:: aiida_reoptimize.workflows.Optimization.FleurSCF.BaseFleurSCFOptimizer
-   :members:
-
-.. autoclass:: aiida_reoptimize.workflows.Optimization.FleurSCF.AdamFleurSCFOptimizer
-   :members:
-
-.. autoclass:: aiida_reoptimize.workflows.Optimization.FleurSCF.CDGFleurSCFOptimizer
-   :members:
-
-.. autoclass:: aiida_reoptimize.workflows.Optimization.FleurSCF.RMSpropFleurSCFOptimizer
-   :members:
-
-.. autoclass:: aiida_reoptimize.workflows.Optimization.FleurSCF.BFGSFleurSCFOptimizer
-   :members:
-
-.. autoclass:: aiida_reoptimize.workflows.Optimization.FleurSCF.PyMOOFleurSCFOptimizer
-   :members:
-
-.. autoclass:: aiida_reoptimize.workflows.Optimization.FleurSCF.G3PCXFleurSCFOptimizer
-   :members:
-
-.. autoclass:: aiida_reoptimize.workflows.Optimization.FleurSCF.NRBOFleurSCFOptimizer
-   :members:
-
-FLEUR Relax Optimizers
------------------------
-
-.. autoclass:: aiida_reoptimize.workflows.Optimization.FleurRelax.BaseFleurRelaxOptimizer
-   :members:
-
-.. autoclass:: aiida_reoptimize.workflows.Optimization.FleurRelax.AdamFleurRelaxOptimizer
-   :members:
-
-.. autoclass:: aiida_reoptimize.workflows.Optimization.FleurRelax.CDGFleurRelaxOptimizer
-   :members:
-
-.. autoclass:: aiida_reoptimize.workflows.Optimization.FleurRelax.RMSpropFleurRelaxOptimizer
-   :members:
-
-.. autoclass:: aiida_reoptimize.workflows.Optimization.FleurRelax.BFGSFleurRelaxOptimizer
-   :members:
-
-.. autoclass:: aiida_reoptimize.workflows.Optimization.FleurRelax.PyMOOFleurRelaxOptimizer
-   :members:
-
-.. autoclass:: aiida_reoptimize.workflows.Optimization.FleurRelax.G3PCXFleurRelaxOptimizer
-   :members:
-
-.. autoclass:: aiida_reoptimize.workflows.Optimization.FleurRelax.NRBOFleurRelaxOptimizer
+.. autoclass:: aiida_reoptimize.workflows.optimizers.NRBOOptimizer
    :members:

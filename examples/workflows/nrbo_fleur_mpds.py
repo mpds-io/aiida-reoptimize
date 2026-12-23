@@ -2,12 +2,10 @@ import sys
 
 from aiida import load_profile
 from aiida.engine import submit
-from aiida.orm import Dict, Int, StructureData
+from aiida.orm import Dict, Int, Str, StructureData
 
 from aiida_reoptimize.structure.MPDS_structure import get_geometry_MPDS
-from aiida_reoptimize.workflows.Optimization.FleurSCF import (
-    NRBOFleurSCFOptimizer,
-)
+from aiida_reoptimize.workflows.optimizers import NRBOOptimizer
 
 load_profile()
 
@@ -27,6 +25,7 @@ sgs = int(sgs)
 atoms = get_geometry_MPDS(({"formulae": formula, "sgs": sgs}))
 
 optimizer_parameters = {
+    "engine": Str("fleur-scf"),
     "itmax": Int(200),
     "structure": StructureData(ase=atoms),
     "parameters": Dict(
@@ -51,5 +50,5 @@ optimizer_parameters = {
     ),
 }
 
-result = submit(NRBOFleurSCFOptimizer, **optimizer_parameters)
-print(f"Submitted NRBOFleurSCFOptimizer: {result.pk}")
+result = submit(NRBOOptimizer, **optimizer_parameters)
+print(f"Submitted NRBOOptimizer: {result.pk}")
