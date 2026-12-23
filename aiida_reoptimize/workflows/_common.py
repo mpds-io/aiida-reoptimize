@@ -24,7 +24,11 @@ def _validate_engine(value, _):
 
 
 class EngineFacade:
-    """Bind a generic optimizer to an engine through the ``engine`` input."""
+    """Bind a generic optimizer to an engine through the ``engine`` input.
+
+    The evaluator and extractor are resolved from the ``engine`` input on
+    every access, so they survive process reloads between outline steps.
+    """
 
     @classmethod
     def define(cls, spec):
@@ -37,11 +41,14 @@ class EngineFacade:
             help=f"Engine key, one of: {', '.join(sorted(ENGINES))}.",
         )
 
-    def initialize(self):
-        evaluator, path = bind_engine(self.inputs.engine.value)
-        self.evaluator_workchain = evaluator
-        self.extractor = BasicExtractor(node_extractor=output_path_extractor(path))
-        return super().initialize()
+    @property
+    def evaluator_workchain(self):
+        return bind_engine(self.inputs.engine.value)[0]
+
+    @property
+    def extractor(self):
+        path = bind_engine(self.inputs.engine.value)[1]
+        return BasicExtractor(node_extractor=output_path_extractor(path))
 
 
 class FixedPyMOOAlgorithmMixin:
